@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "siskova-bitva",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-08",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/ws"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "MISTNOST", "class_name": "Mistnost" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mistnost"] }]
+}

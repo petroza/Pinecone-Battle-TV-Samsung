@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+test/shots/
+test/*.json
+test/zvuky_nahled/
+*.wgt

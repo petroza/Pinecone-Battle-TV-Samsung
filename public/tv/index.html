@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Šišková bitva</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="tv.css">
+<script>
+/* malé polyfilly pro Chromium 63 (Tizen 5) */
+(function () {
+  var g = typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : self);
+  if (typeof globalThis === "undefined") { try { window.globalThis = window; } catch (e) {} }
+  if (!Array.prototype.flat) Object.defineProperty(Array.prototype, "flat", { configurable: true, writable: true, value: function (d) { d = d === undefined ? 1 : d; var out = []; (function f(a, n) { for (var i = 0; i < a.length; i++) { if (Array.isArray(a[i]) && n > 0) f(a[i], n - 1); else out.push(a[i]); } })(this, d); return out; } });
+  if (!Array.prototype.flatMap) Object.defineProperty(Array.prototype, "flatMap", { configurable: true, writable: true, value: function (fn, t) { return Array.prototype.map.call(this, fn, t).flat(1); } });
+  if (!Object.fromEntries) Object.fromEntries = function (it) { var o = {}; for (var e of it) o[e[0]] = e[1]; return o; };
+  if (!Object.entries) Object.entries = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); };
+  if (!Object.values) Object.values = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
+  if (!String.prototype.replaceAll) String.prototype.replaceAll = function (a, b) { return this.split(a).join(b); };
+  if (!Array.prototype.includes) Array.prototype.includes = function (x) { return this.indexOf(x) >= 0; };
+})();
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas><div id="ui"></div></div>
+<div id="msg"></div>
+<script src="/spolecne.js"></script>
+<script src="/lib/qrcode.js"></script>
+<script src="hra.js"></script>
+</body>
+</html>

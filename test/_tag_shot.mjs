@@ -1,0 +1,24 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import WebSocket from 'ws';
+const PORT = 9335, out = process.argv[2];
+const exe = path.join(os.homedir(), 'AppData/Local/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-win64/chrome-headless-shell.exe');
+const ch = spawn(exe, ['--remote-debugging-port=' + PORT, '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'tg-')), '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 40; i++) { try { await fetch('http://localhost:' + PORT + '/json/version'); break; } catch (e) { await sleep(300); } }
+const tg = await (await fetch('http://localhost:' + PORT + '/json/new?about:blank', { method: 'PUT' })).json();
+const ws = new WebSocket(tg.webSocketDebuggerUrl); await new Promise((r) => ws.on('open', r));
+let id = 0; const wait = {}; ws.on('message', (m) => { const d = JSON.parse(m); if (d.id && wait[d.id]) { wait[d.id](d); delete wait[d.id]; } });
+const send = (method, params) => new Promise((r) => { const i = ++id; wait[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+await send('Page.enable');
+await send('Page.navigate', { url: 'http://localhost:8791/tv/?demo=6&uroven=2' });
+await sleep(7000);
+const r = await send('Runtime.evaluate', { expression: 'JSON.stringify([].map.call(document.querySelectorAll("#hTags .tag"),function(e){var r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height,e.style.display]}))', returnByValue: true });
+const L = JSON.parse(r.result.result.value).filter((x) => x[4] !== 'none');
+const b = L[0] || [400, 300, 100, 30];
+const s = await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, b[0] - 40), y: Math.max(0, b[1] - 20), width: 260, height: 90, scale: 4 } });
+fs.writeFileSync(out, Buffer.from(s.result.data, 'base64'));
+ws.close(); ch.kill();

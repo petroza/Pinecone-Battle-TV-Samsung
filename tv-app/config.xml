@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns:tizen="http://tizen.org/ns/widgets" xmlns="http://www.w3.org/ns/widgets" id="http://siskova-bitva.petrzavorka.workers.dev/tv" version="1.0.2" viewmodes="fullscreen">
+    <access origin="*" subdomains="true"></access>
+    <tizen:content-security-policy>default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; img-src * data: blob:; media-src * data: blob:; connect-src * wss: https:;</tizen:content-security-policy>
+    <tizen:allow-navigation>siskova-bitva.petrzavorka.workers.dev</tizen:allow-navigation>
+    <tizen:application id="SiskBitva1.SiskovaBitva" package="SiskBitva1" required_version="2.3"/>
+    <author>Petr</author>
+    <content src="index.html"/>
+    <description>Ĺ iĹˇkovĂˇ bitva â€“ vĂˇnoÄŤnĂ­ hra pro televizi a mobily.</description>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <icon src="icon.png"/>
+    <tizen:metadata key="http://tizen.org/metadata/app_ui_type/base_screen_resolution" value="fullscreen"/>
+    <name>Ĺ iĹˇkovĂˇ bitva</name>
+    <tizen:profile name="tv"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

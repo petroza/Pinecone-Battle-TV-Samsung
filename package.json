@@ -1,0 +1,14 @@
+{
+  "name": "siskova-bitva",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild tv-src/main.js --bundle --format=iife --target=chrome63 --minify-syntax --minify-whitespace --outfile=public/tv/hra.js",
+    "watch": "esbuild tv-src/main.js --bundle --format=iife --target=chrome63 --minify-syntax --outfile=public/tv/hra.js --watch",
+    "test": "node test/fyzika.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "ws": "^8.18.0"
+  }
+}

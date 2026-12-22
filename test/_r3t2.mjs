@@ -1,0 +1,10 @@
+import { start, stop, page, sleep } from './_r3hud_lib.mjs';
+await start(9567);
+let p = await page('http://localhost:8791/tv/?demo=8&uroven=4&rychle=1&uvod=0&m=r3t41'); await sleep(3500);
+await p.ev('__hra.ff(7)'); await sleep(900); await p.shot('t2_L4_8'); await p.close();
+p = await page('http://localhost:8791/tv/?demo=4&uroven=8&rychle=1&uvod=0&m=r3t81'); await sleep(3500);
+await p.ev('__hra.ff(5); var o=Object.keys(__hra.hra.v); __hra.hra.emit({t:"sber",pid:o[1],typ:"s"}); __hra.hra.emit({t:"sber",pid:o[2],typ:"s"}); __hra.ff(0.1)'); await sleep(500); await p.shot('t2_plovak_a'); await sleep(800); await p.shot('t2_plovak_b'); await sleep(500); await p.shot('t2_plovak_c'); await p.close();
+p = await page('http://localhost:8791/tv/?demo=4&uroven=1&rychle=1&uvod=1&m=r3ti1'); await sleep(1500); await p.shot('t2_uvod'); await p.close();
+p = await page('http://localhost:8791/tv/?demo=8&uroven=10&rychle=1&uvod=0&m=r3tf1'); await sleep(3500);
+await p.ev('__hra.ff(4); __hra.hra.finale=true; __hra.hra.sampion=Object.keys(__hra.hra.v)[2]; __hra.hra.konecHry(); __hra.ff(1)'); await sleep(700); await p.shot('t2_finale'); await p.close();
+stop();

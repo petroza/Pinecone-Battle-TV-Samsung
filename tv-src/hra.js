@@ -81,7 +81,7 @@ export function spust() {
     return O;
   };
   hud.rychle = rychle; hud.uvodOff = P.get('uvod') === '0';
-  const hra = new Hra({ rychle, jezisek: P.get('jezisek') === '1', prasatko: P.get('prasatko') === '1', seed: 4242, uroven: parseInt(P.get('uroven') || '0', 10) || undefined });
+  const hra = new Hra({ rychle, jezisek: P.get('jezisek') === '1', prasatko: P.get('prasatko') === '1', seed: 4242, uroven: parseInt(P.get('uroven') || '0', 10) || undefined, boti: (() => { try { return localStorage.getItem('sisky_boti') !== '0'; } catch (e) { return true; } })() });
   pl.setTerrain(hra.h, hra.h0); pl.setProstredi(hra.uroven, hra.u, hra.pevny);
   let terVer = hra.terVer, terLast = 0;
 
@@ -319,6 +319,7 @@ export function spust() {
         case 'lobby': hud.clearFloaters(); pl.reset(); ents.clear(); novyDekor(); break;
         case 'znovu': if (net && net.posli) net.posli({ t: 'znovu', pid: e.pid, duvod: e.duvod }); zvuk.soubor('darek'); break;
         case 'uroven': hud.clearFloaters(); hud.limit = false; hud.konecText = ''; novyDekor(); zvuk.stranka(); break; // název úrovně ukazuje úvodní tabule
+        case 'boti': try { localStorage.setItem('sisky_boti', e.on ? '1' : '0'); } catch (er) { /* bez úložiště */ } hud.toast(e.on ? 'Počítačoví soupeři zapnuti' : 'Počítačoví soupeři vypnuti', 2); zvuk.stranka(); break;
         case 'koruna': pl.poof(e.cx, e.cy, 8, 0.7); zvuk.prask(); break;
         case 'komin': pl.poof(e.x, e.y + 1, 10, 0.9); zvuk.soubor('darek'); break;
         case 'vitr': zvuk.soubor('vitr', 0.5, 1); break; // změnu ukáže záblesk karty větru
@@ -487,7 +488,7 @@ export function spust() {
     if (hra.faze === 'lobby') hra.lide.forEach((l) => hh.push({ portret: portretUrl(l.zvire, l.barva), pid: l.pid, jmeno: l.jmeno, hex: hexOf(l.barva), hat: hatUrl(l.barva), cepice: 3, zije: true, naTahu: false }));
     else for (const id of hra.poradiHracu) { const s = hra.v[id]; if (s && !s.odesel) hh.push({ portret: portretUrl(s.zvire, s.barva), pid: id, jmeno: s.jmeno, hex: hexOf(s.barva), hat: hatUrl(s.barva), cepice: s.cepice, zije: s.zije, naTahu: hra.naTahu === id, robot: s.robot, vyhry: s.vyhry || 0, trofeje: s.trofeje || 0, staty: { zasahy: s.stat.h, cepice: s.cepice, cile: s.stat.c, zdi: s.stat.b } }); }
     hud.update({
-      uroven: hra.uroven, urovenJmeno: UROVNE[(hra.uroven || 1) - 1].jmeno, urovenPocet: UROVNE.length,
+      uroven: hra.uroven, urovenJmeno: UROVNE[(hra.uroven || 1) - 1].jmeno, urovenPocet: UROVNE.length, boti: hra.boti,
       faze: hra.faze, finale: hra.finale, sampion: hra.sampion, kolo: hra.kolo, vitr: hra.vitr, naTahu: hra.faze === 'hra' ? (hra.naTahu || null) : null, zbyva: Math.max(0, Math.ceil(hra.tahCas)),
       hraci: hh, poradi: hra.poradi.filter((p) => hra.v[p] && !hra.v[p].odesel), vitez: hra.vitez,
       lide: hra.lide.map((l) => ({ portret: portretUrl(l.zvire, l.barva), pid: l.pid, jmeno: l.jmeno, hex: hexOf(l.barva), on: l.on })), lokalni: /^(localhost|127\.|\[::1\])/.test(location.hostname),
@@ -570,9 +571,10 @@ export function spust() {
     if (k === 13 || k === 32) {
       ev.preventDefault();
       if (hud.uvodDrzi) { hud.uvodPreskoc(); return; }
-      if (hra.faze === 'lobby') { if (!hra.start()) hud.toast('Potřebuji aspoň 1 hráče', 2.4); }
+      if (hra.faze === 'lobby') { if (!hra.start()) hud.toast(hra.lide.length === 1 ? 'Bez počítačových soupeřů jsou potřeba aspoň 2 hráči' : 'Potřebuji aspoň 1 hráče', 2.6); }
       else if (hra.faze === 'konec') hra.znovu();
     } else if (k === 37 || k === 39) { if (hra.faze === 'lobby') hra.zmenUroven(k === 39 ? 1 : -1); }
+    else if (k === 38 || k === 40) { if (hra.faze === 'lobby') hra.nastavBoty(!hra.boti); }
     else if (k === 70) fullscreen();
     else if (k === 77) { const m = zvuk.toggle(); hud.toast(m ? 'Zvuk vypnut' : 'Zvuk zapnut', 1.4); }
   });

@@ -62,7 +62,7 @@ export class Hra {
     this.rndJ = mulberry32(this.opt.seed ^ 0x1e515e4); // vlastní proud náhody Ježíška (nemění průběh ostatní hry)
     this.f = this.opt.rychle ? 0.3 : 1; // zrychlení čekání
     this.lide = []; // [{pid,jmeno,barva,on}]
-    this.vyhry = {}; this.celkemH = {}; this.uroven = Math.max(1, Math.min(10, this.opt.uroven | 0 || 1)); this.finale = false; this.sampion = null; this.kominKolo = -9;
+    this.vyhry = {}; this.celkemH = {}; this.uroven = Math.max(1, Math.min(10, this.opt.uroven | 0 || 1)); this.boti = this.opt.boti !== false; this.finale = false; this.sampion = null; this.kominKolo = -9;
     this.faze = 'lobby';
     this.reset();
     this.events = [];
@@ -114,7 +114,7 @@ export class Hra {
   start() {
     if (this.lide.length < 1) return false;
     let lide = this.lide.slice(0, 8);
-    if (lide.length === 1) lide = lide.concat(this.pridejBoty(lide)); // hraje sám: přidám tři počítačové soupeře
+    if (lide.length === 1) { if (!this.boti) return false; lide = lide.concat(this.pridejBoty(lide)); } // hraje sám: přidám tři počítačové soupeře (když nejsou vypnutí)
     this.reset();
     this.opt.seed = (this.rnd() * 1e9) | 0;
     this.nastavUroven(genUroven(this.uroven, lide.length, this.rnd));
@@ -154,6 +154,8 @@ export class Hra {
     this.zmena();
     return true;
   }
+
+  nastavBoty(on) { if (this.boti === on) return; this.boti = on; this.emit({ t: 'boti', on }); this.zmena(); }
 
   pridejBoty(lide) {
     const out = [], used = {}, jm = {};
@@ -208,6 +210,7 @@ export class Hra {
         break;
       case 'tuk': if (s && s.zije && this.naTahu === pid && this.pod === 'let') this.tukni(pid); break;
       case 'uroven': if (this.faze === 'lobby') this.zmenUroven(+z.d || 0); break;
+      case 'boti': if (this.faze === 'lobby') this.nastavBoty(!!z.on); break;
       case 'smajl': if (s && this.faze !== 'lobby') this.emit({ t: 'smajl', pid, e: Math.max(0, Math.min(5, z.e | 0)) }); break;
     }
   }
@@ -807,7 +810,7 @@ export class Hra {
     const mir = this.pod === 'mir' && !!this.naTahu;
     const zbyva = mir ? Math.max(0, Math.ceil(this.tahCas)) : 0;
     return {
-      uroven: this.uroven, urovenJmeno: UROVNE[this.uroven - 1].jmeno, finale: this.finale || undefined, sampion: this.sampion || undefined,
+      uroven: this.uroven, urovenJmeno: UROVNE[this.uroven - 1].jmeno, boti: this.boti, finale: this.finale || undefined, sampion: this.sampion || undefined,
       faze: this.faze, kolo: this.kolo, poradi: this.poradi.slice(), naTahu: this.naTahu, znovu: !!this.znovuAkt,
       tahKonec: mir ? Date.now() + Math.round(this.tahCas * 1000) : 0,
       zbyva, let: this.pod !== 'mir' && this.faze === 'hra', pod: this.pod, rozhodlText: this.rozhodl ? TEXT_ROZHODL[this.rozhodl] : undefined, tuk: this.tukAkt(), vitr: +this.vitr.toFixed(2), vitez: this.vitez, hraci,

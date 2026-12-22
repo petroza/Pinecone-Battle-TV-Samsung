@@ -542,7 +542,7 @@ export class Hud {
         this.e.pocet.textContent = d.lide.length + '/8';
       }
       const n = d.lide.length;
-      this.set('nap', this.e.napoveda, n >= 2 ? 'Stiskni <b>OK</b> a hra začne' : n === 1 ? 'Hraješ sám? Přidám ti tři soupeře.<br>Stiskni <b>OK</b> nebo Start v telefonu' : (d.tv === false ? 'Server není dostupný…' : 'Naskenuj kód mobilem a připoj se'), true);
+      this.set('nap', this.e.napoveda, n >= 2 ? 'Stiskni <b>OK</b> a hra začne' : n === 1 ? (d.boti === false ? 'Počítačoví soupeři jsou vypnutí.<br>Ať se připojí aspoň ještě jeden hráč' : 'Hraješ sám? Přidám ti tři soupeře.<br>Stiskni <b>OK</b> nebo Start v telefonu') : (d.tv === false ? 'Server není dostupný…' : 'Naskenuj kód mobilem a připoj se'), true);
       this.set('loc', this.e.local, d.lokalni ? 'Pozor: stránka běží na localhostu. Telefony potřebují adresu počítače v síti, např. http://192.168.x.x:8791/' : '', false);
     }
     if (konec) this._konec(d);

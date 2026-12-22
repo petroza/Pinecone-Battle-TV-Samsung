@@ -278,6 +278,13 @@ input.jmeno:focus { box-shadow: 0 0 0 4px #f2b632; }
 .uroven { display: flex; align-items: center; justify-content: center; margin: 0 0 12px; }
 .uroven .txt { flex: 1; text-align: center; background: #fffdf8; border: 3px solid #22305a; border-radius: 16px; padding: 6px 10px; font-size: 17px; line-height: 1.2; box-shadow: 2px 4px 0 rgba(34,48,90,.22); margin: 0 8px; }
 .uroven .txt b { display: block; font-size: 20px; }
+.botiRad { display: flex; justify-content: center; margin: 0 0 12px; }
+.botiBtn { font: inherit; font-size: 16px; color: #22305a; background: #fffdf8; border: 3px solid #22305a; border-radius: 999px; padding: 6px 16px; box-shadow: 2px 3px 0 rgba(34,48,90,.22); display: inline-flex; align-items: center; gap: 8px; }
+.botiBtn .sw { width: 38px; height: 22px; border-radius: 11px; background: #b9c0cf; position: relative; flex-shrink: 0; transition: background .15s; }
+.botiBtn .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.botiBtn.on .sw { background: #2f8a4e; }
+.botiBtn.on .sw::after { left: 19px; }
+.botiBtn:disabled { opacity: 1; }
 .sipka { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #22305a; background: #f2b632; color: #22305a; font: inherit; font-size: 24px; font-weight: 900; cursor: pointer; box-shadow: 2px 4px 0 #22305a; padding: 0; flex: none; }
 .sipka:active { transform: translateY(3px); box-shadow: 0 1px 0 #22305a; }
 .sampion { margin-top: 10px; font-size: 20px; background: #fff3cf; border: 3px solid #22305a; border-radius: 14px; padding: 6px 10px; }
@@ -508,6 +515,7 @@ html { background: #58a6f0; }
     <h1 class="logo">Šišková bitva</h1>
     <p class="pod" id="lobbyPod">Čekáme na hráče</p>
     <div id="urovenRad" class="uroven" style="display:none"><button id="uroMin" class="sipka" aria-label="Předchozí úroveň">&#9664;</button><div class="txt" id="uroTxt"></div><button id="uroPlus" class="sipka" aria-label="Další úroveň">&#9654;</button></div>
+    <div id="botiRad" class="botiRad" style="display:none"><button id="botiBtn" class="botiBtn" type="button"><span class="sw"></span><span id="botiTx">Počítačoví soupeři</span></button></div>
     <div id="lobbyMed" class="medvelky"></div>
     <div id="seznam"></div>
     <div id="lobbyNapoveda" class="napoveda"></div>
@@ -919,8 +927,18 @@ html { background: #58a6f0; }
   }
   $("uroMin").addEventListener("click", function () { spoj.posli({ t: "uroven", d: -1 }); });
   $("uroPlus").addEventListener("click", function () { spoj.posli({ t: "uroven", d: 1 }); });
+  function kresliBoty() {
+    var r = $("botiRad");
+    if (!S || typeof S.boti !== "boolean") { r.style.display = "none"; return; }
+    r.style.display = "flex";
+    var prvni = L.length && L[0].pid === pid, b = $("botiBtn");
+    b.className = "botiBtn" + (S.boti ? " on" : "");
+    b.disabled = !prvni;
+    $("botiTx").textContent = "Počítačoví soupeři: " + (S.boti ? "ano" : "ne");
+  }
+  $("botiBtn").addEventListener("click", function () { if (!S) return; vibruj(20); spoj.posli({ t: "boti", on: !S.boti }); });
   function kresliLobby() {
-    kresliUroven();
+    kresliUroven(); kresliBoty();
     var h = "", on = 0;
     for (var i = 0; i < L.length; i++) {
       var x = L[i]; if (x.on) on++;
@@ -932,8 +950,9 @@ html { background: #58a6f0; }
     $("lobbyMed").innerHTML = me ? medailon(me.zvire, me.barva, 132) : "";
     $("lobbyPod").textContent = L.length === 1 ? "Zatím je tu jen jeden hráč" : "Hráčů: " + L.length;
     var b = $("btnStart");
-    b.disabled = !(on >= 1 && tvOnline);
-    $("lobbyNapoveda").textContent = !tvOnline ? "Čekám na televizi…" : on < 2 ? "Hraješ sám? Zmáčkni Start a přidám ti tři soupeře." : "Až budete všichni, zmáčkni Start.";
+    var bezBotu = S && S.boti === false;
+    b.disabled = !((bezBotu ? on >= 2 : on >= 1) && tvOnline);
+    $("lobbyNapoveda").textContent = !tvOnline ? "Čekám na televizi…" : on < 2 ? (bezBotu ? "Počítačoví soupeři jsou vypnutí – hrát můžete, až budete aspoň dva." : "Hraješ sám? Zmáčkni Start a přidám ti tři soupeře.") : "Až budete všichni, zmáčkni Start.";
   }
 
   // ---------- co zobrazit ----------

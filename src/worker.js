@@ -197,6 +197,9 @@ export class Mistnost extends DurableObject {
       case "uroven":
         z = { t: "uroven", d: cislo(m.d, -1, 1, 1) < 0 ? -1 : 1 };
         break;
+      case "boti":
+        z = { t: "boti", on: m.on === true };
+        break;
       case "smajl":
         z = { t: "smajl", e: Math.floor(cislo(m.e, 0, 5, 0)) };
         break;

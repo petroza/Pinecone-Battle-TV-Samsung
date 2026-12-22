@@ -78,8 +78,8 @@ input.jmeno {
   box-shadow: inset 0 5px 8px rgba(122,74,38,.30), inset 0 -2px 2px rgba(255,255,255,.9), 0 2px 0 rgba(255,255,255,.6);
 }
 input.jmeno:focus { box-shadow: inset 0 5px 8px rgba(122,74,38,.30), 0 0 0 4px rgba(240,138,28,.55); }
-.barvy { display: grid; grid-template-columns: repeat(4, 1fr); grid-row-gap: 12px; grid-column-gap: 10px; justify-items: center; margin-top: 6px; }
-.bar { width: 64px; height: 64px; border-radius: 50%; border: 0; padding: 0; position: relative; cursor: pointer;
+.barvy { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-row-gap: 12px; grid-column-gap: 10px; justify-items: center; margin-top: 6px; }
+.bar { width: min(64px, 17vw); height: min(64px, 17vw); border-radius: 50%; border: 0; padding: 0; position: relative; cursor: pointer;
   box-shadow: inset 0 5px 6px rgba(255,255,255,.55), inset 0 -8px 10px rgba(0,0,0,.28), 0 5px 0 rgba(60,40,20,.35), 0 9px 12px rgba(0,0,0,.25); }
 .bar.vyb { transform: translateY(-3px) scale(1.08); outline: 5px solid var(--oranz); outline-offset: 3px; }
 .bar.vyb::after { content: ""; position: absolute; left: 21px; top: 14px; width: 12px; height: 24px; border: solid rgba(0,0,0,.55); border-width: 0 6px 6px 0; border-radius: 3px; transform: rotate(40deg); }
@@ -292,13 +292,13 @@ input.jmeno:focus { box-shadow: 0 0 0 4px #f2b632; }
 .hudstred { padding: 6px 4px 0; }
 .hudstred .velky, .hudstred .velky.tvuj { background: url("/spr/ui_stuha_cervena.png") center / 100% 100% no-repeat; border-radius: 0; padding: 0; display: block; position: relative; width: 100%; max-width: 190px; margin: 0 auto;
   aspect-ratio: 1600 / 296; container-type: inline-size; overflow: visible; color: transparent; font-size: 0; text-shadow: none; }
-.hudstred .velky .tx { position: absolute; left: 20%; right: 20%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+.hudstred .velky .tx { position: absolute; left: 24%; right: 24%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
   font-size: 11.5cqw; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #22305a; paint-order: stroke fill; text-shadow: none; letter-spacing: .2px; }
 .hudstred .velky.dlouhy .tx { font-size: 9.2cqw; }
 .vitr { width: 78px; height: 60px; padding: 4px 4px 2px; font-size: 12px; }
 .vitr svg { width: 100%; height: auto; }
 
-#znovuNote { top: 96px; width: min(340px, 92%); aspect-ratio: 1600 / 288; background: url("/spr/ui_stuha_zlata.png") center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; padding: 0 0 0 11.6%;
+#znovuNote { top: 96px; width: min(340px, 92%); aspect-ratio: 1600 / 288; background: url("/spr/ui_stuha_zlata.png") center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; padding: 0 11.6%;
   display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #22305a; paint-order: stroke fill; transition: opacity .25s; white-space: nowrap; }
 #znovuNote.vidim { transform: translate(-50%, 0) scale(1); opacity: 1; animation: stuhaPop .55s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes stuhaPop { 0% { transform: translate(-50%, -24px) scale(.35); opacity: 0; } 55% { transform: translate(-50%, 4px) scale(1.12); opacity: 1; } 78% { transform: translate(-50%, 0) scale(.96); } 100% { transform: translate(-50%, 0) scale(1); } }
@@ -324,13 +324,13 @@ input.jmeno:focus { box-shadow: 0 0 0 4px #f2b632; }
 .hud { padding-left: 8px; padding-right: 8px; gap: 4px; }
 .hudstred { padding: 4px 0 0; flex: 1 1 0; }
 .hudstred .velky, .hudstred .velky.tvuj { max-width: none; width: 100%; aspect-ratio: 1600 / 330; }
-.hudstred .velky .tx { left: 20%; right: 20%; font-size: 22px; -webkit-text-stroke: 5px #22305a; paint-order: stroke fill; letter-spacing: 0; }
+.hudstred .velky .tx { left: 24%; right: 24%; font-size: 22px; -webkit-text-stroke: 5px #22305a; paint-order: stroke fill; letter-spacing: 0; }
 .hudstred .velky.dlouhy .tx { font-size: 22px; }
 .hudstred .maly { font-size: 15px; font-weight: 800; margin-top: 4px; }
 .vitr { width: 74px; height: 62px; font-size: 15px; line-height: 1.1; padding: 5px 4px 2px; flex: none; }
 #mute2 { position: absolute; right: 8px; bottom: 8px; top: auto; left: auto; width: 40px; height: 40px; margin: 0; z-index: 6; }
 #znovuNote { top: 172px; width: 94%; max-width: 380px; aspect-ratio: 1600 / 400; padding: 0; display: block; font-size: 0; -webkit-text-stroke: 0; white-space: normal; }
-#znovuNote .tx { position: absolute; left: 22%; right: 7%; top: 25%; bottom: 11%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+#znovuNote .tx { position: absolute; left: 16%; right: 16%; top: 25%; bottom: 11%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   font-size: 21px; font-weight: 900; line-height: 1.12; color: #fff; -webkit-text-stroke: 6px #22305a; paint-order: stroke fill; white-space: nowrap; }
 #znovuNote .tx b, #znovuNote .tx span { display: block; }
 #znovuNote .tx b { font-size: 1.15em; }
@@ -396,7 +396,7 @@ html { background: #58a6f0; }
 /* stuha s nápisem leží nahoře v plátně, vždy celá a se 8 px okraje */
 #hudVelky { position: absolute; z-index: 3; left: 0; right: 0; top: 2px; margin: 0 auto; width: 94%; max-width: 330px; aspect-ratio: 1600 / 330; pointer-events: none;
   background: url("/spr/ui_stuha_cervena.png") center / 100% 100% no-repeat; display: block; }
-#hudVelky .tx { position: absolute; left: 19%; right: 5%; top: 24%; bottom: 24%; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: visible;
+#hudVelky .tx { position: absolute; left: 24%; right: 24%; top: 24%; bottom: 24%; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: visible;
   font-size: 20px; font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 4px #22305a; paint-order: stroke fill; letter-spacing: 0; text-shadow: none; }
 #hudVelky.tvuj { animation: stuhaTep .8s ease-in-out infinite alternate; }
 @keyframes stuhaTep { from { transform: scale(1); } to { transform: scale(1.04); } }
@@ -408,7 +408,7 @@ html { background: #58a6f0; }
 #app.mTah #jezisek, #app.mTah #znovuNote { top: 184px; }
 #app.mTah #spoj { top: 184px; }
 #znovuNote { aspect-ratio: 1600 / 330; width: 94%; max-width: 330px; }
-#znovuNote .tx { left: 25%; right: 5%; top: 24%; bottom: 24%; flex-direction: row; font-size: 18px; -webkit-text-stroke: 4px #22305a; }
+#znovuNote .tx { left: 24%; right: 24%; top: 24%; bottom: 24%; flex-direction: row; font-size: 16px; -webkit-text-stroke: 4px #22305a; }
 #znovuNote .tx b, #znovuNote .tx span { display: inline; }
 #znovuNote .tx b { font-size: 1em; }
 .hud .odpocet span { white-space: nowrap; }
@@ -428,7 +428,7 @@ html { background: #58a6f0; }
 .konecObs { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .stuha { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1600 / 330; background: url("/spr/ui_stuha_zlata.png") center / 100% 100% no-repeat; flex: none; margin-top: 2px; animation: stuhaIn .6s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes stuhaIn { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
-.stuha .tx { position: absolute; left: 17%; right: 7%; top: 33%; bottom: 15%; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 24px; font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 5px #22305a; paint-order: stroke fill; }
+.stuha .tx { position: absolute; left: 24%; right: 24%; top: 30%; bottom: 20%; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 24px; font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 5px #22305a; paint-order: stroke fill; }
 .venec { position: relative; width: 250px; height: 250px; flex: none; margin: 2px 0 0; }
 .venec img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .venec .vmed { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); }
@@ -446,11 +446,32 @@ html { background: #58a6f0; }
 #cekaSazba { display: block; width: max-content; max-width: 100%; margin: 0 auto 10px; font-size: 17px; padding: 5px 16px; }
 .hudstred .sazba { display: block; width: max-content; max-width: 100%; margin: 6px auto 0; }
 .konecObs .rozhodl { width: 100%; text-align: center; font-size: 16px; font-weight: 900; color: #22305a; line-height: 1.2; margin: -2px 0 10px; }
+.konecObs > * { flex-shrink: 0; }
+@media (max-height: 660px) { .venec { width: 160px; height: 160px; } .konecObs .vitez { font-size: 28px; padding: 4px 14px; } .konecObs .stred { margin-top: 10px; } }
 /* UX: dotykové plochy aspoň 44 px */
 .mute { width: 44px; height: 44px; }
 .odkaz { min-height: 44px; }
 #tahStav.vidim { font-size: 22px; }
 #mute2 { width: 44px; height: 44px; }
+/* revize 5: štítek se přizpůsobí šířce, krátký displej (landscape) */
+.tagcek { container-type: inline-size; }
+.tagcek .med { width: 14cqw; height: 14cqw; }
+.tagcek .m, .nataho .m { font-size: 4.6cqw; margin-top: 1.5cqw; }
+.tagcek .jm { font-size: 7cqw; }
+@media (max-height: 520px) {
+  #s-lobby #lobbyMed { display: none; }
+  #s-lobby .hrac { padding: 4px 10px; margin-bottom: 6px; font-size: 19px; }
+  #s-lobby .hrac .med { width: 36px !important; height: 36px !important; }
+  #s-lobby .pod { margin-bottom: 8px; }
+  #s-lobby .stred { background: linear-gradient(180deg, rgba(120,185,240,0), rgba(120,185,240,.98) 22%); padding-top: 14px; }
+  #hudVelky { width: 34%; max-width: 200px; top: 0; }
+  #app.mTah #jezisek { top: 70px; }
+  #app.mTah #znovuNote { top: 2px; z-index: 6; }
+  #znovuNote { width: 60%; max-width: 330px; }
+  #tahStav { top: 66% !important; font-size: 16px; }
+  #tahStav small, #tahStav .maly, #tahStav div + div { display: none; }
+  .popisSiska { display: none; }
+}
 </style>
 </head>
 <body>
@@ -459,7 +480,7 @@ html { background: #58a6f0; }
   <div id="spoj">Připojuji…</div>
   <button id="mute" class="mute" aria-label="Zvuk"><svg viewBox="0 0 26 26"><path d="M3 10h5l6-5v16l-6-5H3z" fill="#22305a"/><g class="vlny" fill="none" stroke="#22305a" stroke-width="2.4" stroke-linecap="round"><path d="M17 9q3 4 0 8"/><path d="M20 6q6 7 0 14"/></g><path class="x" d="M17 9l7 8M24 9l-7 8" stroke="#e23b2e" stroke-width="2.8" stroke-linecap="round"/></svg></button>
   <div id="jezisek"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="9" rx="9" ry="3" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 26Q2 20 4 12Q14 12 19 24Z" fill="#fff" stroke="#22305a" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 26Q46 20 44 12Q34 12 29 24Z" fill="#fff" stroke="#22305a" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 44Q14 26 24 26Q34 26 34 44Z" fill="#fff" stroke="#22305a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="18" r="8" fill="#ffd9b0" stroke="#22305a" stroke-width="2.5"/></svg><div id="jezTx"></div></div>
-  <div id="znovuNote"><span class="tx"><b>Dárek!</b>&nbsp;<span id="znovuTx">Střílíš ještě jednou</span></span></div>
+  <div id="znovuNote"><span class="tx"><b>Dárek!</b>&nbsp;<span id="znovuTx">Střílíš znovu</span></span></div>
 
   <!-- přihlášení -->
   <section id="s-join" class="scr"><div class="obsah">
@@ -1790,7 +1811,8 @@ html { background: #58a6f0; }
       c.font = "900 20px " + getComputedStyle(document.body).fontFamily; c.textAlign = "center"; c.textBaseline = "middle";
       c.globalAlpha = pulz; c.lineWidth = 5; c.strokeStyle = "rgba(10,20,50,.75)"; c.fillStyle = "#fff";
       var tt = "Natáhni prak prstem dolů a pusť";
-      var hy0 = Math.min(H * 0.3, 104); c.strokeText(tt, W / 2, hy0); c.fillText(tt, W / 2, hy0);
+      var fs0 = 20; while (fs0 > 13 && c.measureText(tt).width > W - 28) { fs0 -= 1; c.font = "900 " + fs0 + "px " + getComputedStyle(document.body).fontFamily; }
+      var hy0 = Math.max(Math.min(H * 0.3, 104), ($("hudVelky").offsetHeight || 0) + 14); c.strokeText(tt, W / 2, hy0); c.fillText(tt, W / 2, hy0);
       c.font = "800 15px " + getComputedStyle(document.body).fontFamily; c.lineWidth = 4;
       var t2 = "Šiška vyletí na opačnou stranu"; c.strokeText(t2, W / 2, hy0 + 26); c.fillText(t2, W / 2, hy0 + 26);
       c.globalAlpha = 1;

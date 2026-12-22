@@ -1008,6 +1008,37 @@ export class Plocha {
     for (let i = n; i >= 0; i--) { const u = (2 * i) / n - 1, x = e.x + u * r, y = heightAt(this.h, x) - 0.12 - 1.0 * Math.sqrt(Math.max(0, 1 - u * u)); g.lineTo(x * S, this.H - y * S); }
     g.closePath(); g.fill();
   }
+  // Jeden snímek postavy předem zmenšený na velikost na obrazovce. Kreslit přímo z celého listu
+  // (1280×2520 px na zvíře a barvu) je na televizi (Tizen, Chromium 63) extrémně pomalé:
+  // 8 listů se nevejde do paměti grafiky a každé drawImage je znovu nahrává (10 fps → 60 fps).
+  snimekPostavy(img, sx, sy, sw, sh, dw, dh) {
+    let c = this._snc;
+    if (!c || c.size > 900) { c = this._snc = new Map(); this._sncN = 0; }
+    let per = c.get(img); if (!per) { per = {}; c.set(img, per); }
+    const bw = Math.max(1, Math.ceil(dw / 2) * 2), bh = Math.max(1, Math.ceil(dh * bw / dw));
+    const k = sx + ',' + sy + ',' + bw;
+    let cv = per[k];
+    // první snímek dané velikosti: připravit rovnou celý list (jedno zaškobrtnutí při úvodu místo mnoha během hry)
+    if (!cv && arguments.length > 7 && !per['w' + bw]) {
+      per['w' + bw] = 1;
+      const m = arguments[7], rows = Math.floor((img.naturalHeight || img.height) / sh);
+      for (let r = 0; r < rows; r++) for (let q = 0; q < m.cols; q++) if (q * sw !== sx || r * sh !== sy) this.snimekPostavy(img, q * sw, r * sh, sw, sh, dw, dh);
+      cv = per[k];
+    }
+    if (!cv) {
+      if (++this._sncN > 1500) { this._snc = null; return img; }
+      cv = document.createElement('canvas'); cv.width = bw; cv.height = bh;
+      const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
+      // zmenšení ve dvou krocích, ať jsou hrany hladké i bez imageSmoothingQuality
+      if (sw > bw * 2.5) {
+        const t = document.createElement('canvas'); t.width = bw * 2; t.height = bh * 2;
+        const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.drawImage(img, sx, sy, sw, sh, 0, 0, t.width, t.height);
+        x.drawImage(t, 0, 0, bw, bh);
+      } else x.drawImage(img, sx, sy, sw, sh, 0, 0, bw, bh);
+      per[k] = cv;
+    }
+    return cv;
+  }
   postava(e) {
     const g = this.g, S = this.S;
     const a = this.spr.postava(e.zv, e.barva, e.hex), m = a.meta;
@@ -1034,7 +1065,9 @@ export class Plocha {
     if (e.mir) g.scale(-1, 1);
     if (e.fk) g.scale(e.fk, 1);
     if (e.sq) g.scale(1, e.sq);
-    g.drawImage(a.img, col * m.fw, row * m.fh, m.fw, m.fh, -m.kotva[0] * m.fw * sc * ksc, -m.kotva[1] * m.fh * sc * ksc, m.fw * sc * ksc, m.fh * sc * ksc);
+    const dw = m.fw * sc * ksc, dh = m.fh * sc * ksc;
+    if (a.real && a.img.complete !== false) g.drawImage((ksc === 1 ? this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh, m) : this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh)), -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
+    else g.drawImage(a.img, col * m.fw, row * m.fh, m.fw, m.fh, -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
     g.restore();
     if (a.real) this.zapisRect(e, a, fi, col, row, sc * ksc, px, py);
     if (e.zmrz) this.ledBlok(g, px, py);

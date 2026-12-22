@@ -268,9 +268,9 @@ export class Hud {
     let tw = Math.ceil(this.mc.measureText(txt).width);
     const maxMid = 640;
     if (tw > maxMid) { fs = Math.max(22, Math.floor(fs * maxMid / tw)); this.mc.font = '800 ' + fs + 'px "Baloo 2", "Trebuchet MS", system-ui, sans-serif'; tw = Math.ceil(this.mc.measureText(txt).width); }
-    const mid = Math.max(Math.round(T[2] * k), tw + 30), w = L + mid + R, h = Math.round(U[1] * k);
+    const sh = Math.max(0, L - R), mid = Math.max(Math.round(T[2] * k), tw + 30 + sh), w = L + mid + R, h = Math.round(U[1] * k);
     return '<div class="rib3" style="width:' + w + 'px;height:' + h + 'px"><canvas data-n="' + n + '" data-l="' + L + '" data-r="' + R + '" data-w="' + w + '" data-h="' + h + '" data-q="' + q + '" width="' + w * q + '" height="' + h * q + '" style="width:' + w + 'px;height:' + h + 'px"></canvas>' +
-      '<span class="ribt3" style="left:' + L + 'px;width:' + mid + 'px;top:' + (ty + 3) + 'px;height:' + th + 'px;line-height:' + th + 'px;font-size:' + fs + 'px">' + esc(txt) + '</span></div>';
+      '<span class="ribt3" style="left:' + L + 'px;width:' + mid + 'px;box-sizing:border-box;padding-right:' + sh + 'px;top:' + (ty + 3) + 'px;height:' + th + 'px;line-height:' + th + 'px;font-size:' + fs + 'px">' + esc(txt) + '</span></div>';
   }
   // stuha události: JEDEN řádek (nadpis + podrobnost), výška 100 px, text 22–32 px; šířka se přizpůsobí, nikdy se nezalamuje
   _stuhaText(txt, n) {
@@ -283,11 +283,11 @@ export class Hud {
     const need = () => mw(hl, hs, 700, 0.5) + (dt ? 22 + mw(dt, dsz, 600, 0.2) : 0) + 2 * (Math.round(hs * 0.5) + 14) + 28;
     for (; hs > 22 && need() > MAXMID; hs -= 1) dsz = Math.max(18, Math.round(hs * 0.76));
     dsz = Math.max(18, Math.round(hs * 0.76));
-    const mid = Math.max(Math.round(T[2] * k), Math.min(MAXMID, need()));
+    const sh = Math.max(0, L - R), mid = Math.max(Math.round(T[2] * k), Math.min(MAXMID, need())) + sh;
     const w = L + mid + R, h = Math.round(U[1] * k), ty = Math.round((T[1] - 6) * k), th = Math.round((T[3] + 16) * k), sw = Math.round(hs * 0.5);
     const star = '<svg class="st" width="' + sw + '" height="' + sw + '" viewBox="0 0 20 20"><path d="M10 1 L12.4 7.6 L19 10 L12.4 12.4 L10 19 L7.6 12.4 L1 10 L7.6 7.6 Z" fill="#ffd45a" stroke="#22305a" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     return '<div class="rib3" style="width:' + w + 'px;height:' + h + 'px"><canvas data-n="' + n + '" data-l="' + L + '" data-r="' + R + '" data-w="' + w + '" data-h="' + h + '" data-q="' + q + '" width="' + w * q + '" height="' + h * q + '" style="width:' + w + 'px;height:' + h + 'px"></canvas>' +
-      '<div class="ribt3 rt2 ' + sp + '" style="left:' + L + 'px;width:' + mid + 'px;top:' + ty + 'px;height:' + th + 'px"><div class="rh" style="font-size:' + hs + 'px;line-height:' + th + 'px">' + star + '<span class="r1">' + esc(hl) + '</span>' +
+      '<div class="ribt3 rt2 ' + sp + '" style="left:' + L + 'px;width:' + mid + 'px;box-sizing:border-box;padding-right:' + sh + 'px;top:' + ty + 'px;height:' + th + 'px"><div class="rh" style="font-size:' + hs + 'px;line-height:' + th + 'px">' + star + '<span class="r1">' + esc(hl) + '</span>' +
       (dt ? '<span class="r2" style="font-size:' + dsz + 'px">' + esc(dt) + '</span>' : '') + star + '</div></div></div>';
   }
   _stuhaCanvas(el) {
@@ -690,7 +690,7 @@ export class Hud {
     el.style.left = '0px'; el.style.top = '0px';
     if (ohex) { el.style.borderColor = ohex; el.style.setProperty('--oc', ohex); }
     this.e.fl.appendChild(el);
-    const F = { el, pid, w: el.offsetWidth, h: el.offsetHeight, x, y, t: 0 };
+    const F = { el, pid, w: el.offsetWidth, h: el.offsetHeight, x, y, t: 0, seq: (this._flSeq = (this._flSeq || 0) + 1) };
     this._plovakPoloha(F);
     if (pid) this.flOwn[pid] = F;
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); if (pid && this.flOwn[pid] === F) delete this.flOwn[pid]; }, 1700);
@@ -705,6 +705,12 @@ export class Hud {
       let hitB = null;
       for (const id in this.tagBox) { if (id === F.pid) continue; const b = this.tagBox[id]; if (b && x - w / 2 < b[2] && x + w / 2 > b[0] && y - h < b[3] && y > b[1] - 4) { hitB = b; break; } }
       if (!hitB) break; y = hitB[1] - 6;
+    }
+    // novější plovák se nikdy nekryje se starším (posune se nad něj)
+    for (let n = 0; n < 4; n++) {
+      let hit = null;
+      for (const id in this.flOwn) { const G = this.flOwn[id]; if (G === F || !G.el.parentNode || G.seq > F.seq || G.px === undefined) continue; if (x - w / 2 < G.px + G.w / 2 + 4 && x + w / 2 > G.px - G.w / 2 - 4 && y - h < G.py + 4 && y > G.py - G.h - 4) { hit = G; break; } }
+      if (!hit) break; y = hit.py - hit.h - 6;
     }
     y = Math.max(h + 104, Math.min(700, y));
     if (F.px !== Math.round(x) || F.py !== Math.round(y)) { F.px = Math.round(x); F.py = Math.round(y); F.el.style.left = F.px + 'px'; F.el.style.top = F.py + 'px'; }

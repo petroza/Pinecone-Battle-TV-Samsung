@@ -37,7 +37,7 @@ The game texts are in Czech.
 4. A hit knocks off a hat. Explosions bite into the hills; ice blocks and trees fall.
 5. Bonus targets (gifts, bells, a feeder, the golden piglet) give better ammo:
    snowball, magic snowflake, coal, freezing icicle, rolling snowball…
-6. From round 5 a hit takes two hats, from round 7 it is sudden death. After 12 rounds the hat count decides.
+6. From round 5 a hit takes two hats, from round 7 it is "the last candle" (sudden death) – one hit and you are out. After 12 rounds the hat count decides.
 7. Ten levels, the last one is a giant Christmas tree. At the end the Christmas Champion is crowned.
 
 ## Architecture

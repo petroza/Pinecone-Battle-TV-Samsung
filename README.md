@@ -35,7 +35,7 @@ v čepicích a šálách stojí na zasněžených kopcích a střílí po sobě 
 4. Zásah sundá čepici. Výbuchy ukusují kopce, ledové bloky a stromy padají.
 5. Bonusové cíle (dárky, rolničky, krmelec, zlaté prasátko) dávají lepší střelivo:
    sněhová koule, kouzelná vločka, uhlík, mrazivý rampouch, valící se koule…
-6. Od 5. kola sundá zásah dvě čepice, od 7. kola platí náhlá smrt. Po 12 kolech rozhoduje počet čepic.
+6. Od 5. kola sundá zásah dvě čepice, od 7. kola platí „Poslední svíčka“ – jediný zásah vyřadí. Po 12 kolech rozhoduje počet čepic.
 7. Deset úrovní, poslední je velký vánoční strom. Na konci se vyhlásí Šampion Vánoc.
 
 ## Schéma

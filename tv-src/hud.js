@@ -461,7 +461,7 @@ export class Hud {
     this.show(this.e.stake, hra && (d.kolo | 0) >= DVOJ_OD, 'stake');
     if (hra) {
       const sk = (d.kolo | 0) >= SMRT_OD ? 2 : (d.kolo | 0) >= DVOJ_OD ? 1 : 0;
-      if (this.c.sk !== sk) { this.c.sk = sk; this.e.stake.className = sk === 2 ? 'smrt' : 'dvoj'; this.e.stake.textContent = sk === 2 ? 'Náhlá smrt' : 'Zásah ×2'; }
+      if (this.c.sk !== sk) { this.c.sk = sk; this.e.stake.className = sk === 2 ? 'smrt' : 'dvoj'; this.e.stake.textContent = sk === 2 ? 'Poslední svíčka' : 'Zásah ×2'; }
       const kolo = '<span class="kl">' + (d.uroven != null ? 'Úroveň ' + esc(d.uroven) + '/' + (d.urovenPocet || 10) + ' · ' : '') + 'Kolo <b>' + esc(d.kolo) + '</b></span>';
       const nm = d.uroven != null && d.urovenJmeno ? '<span class="ln">' + esc(d.urovenJmeno) + '</span>' : '';
       this.set('kolo', this.e.kolo, kolo + nm + '<i class="orn bow"></i>', true);

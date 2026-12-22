@@ -261,7 +261,7 @@ export class Hra {
     if (this.kolo >= BAL.maxKol) return this.konecHry(true);
     this.kolo++;
     if (this.kolo === BOURKA_OD) this.emit({ t: 'bourka' });
-    if (this.kolo === BAL.smrtOd) this.emit({ t: 'eskalace', kolo: this.kolo, smrt: true, text: 'Náhlá smrt! Jediný zásah vyřadí.' });
+    if (this.kolo === BAL.smrtOd) this.emit({ t: 'eskalace', kolo: this.kolo, smrt: true, text: 'Poslední svíčka! Jediný zásah zhasne.' });
     else if (this.kolo === BAL.dvojOd) this.emit({ t: 'eskalace', kolo: this.kolo, text: 'Rozhodující kola! Každý zásah sundá dvě čepice.' });
     this.novyVitr();
     const ids = zivi.map((s) => s.pid);

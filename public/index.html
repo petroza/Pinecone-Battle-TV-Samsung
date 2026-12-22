@@ -1269,7 +1269,7 @@ html { background: #58a6f0; }
   // =====================================================
   // co se zrovna děje mezi tahy (podle fáze z televize), ať mobil nepíše „letí“, když už šiška dopadla
   // eskalace pravidel (jako na TV): od kola 5 zásah = 2 čepice, od kola 7 náhlá smrt
-  function sazbaTx() { var k = S && S.kolo | 0; return k >= 7 ? "Náhlá smrt!" : k >= 5 ? "Zásah = 2 čepice" : ""; }
+  function sazbaTx() { var k = S && S.kolo | 0; return k >= 7 ? "Poslední svíčka!" : k >= 5 ? "Zásah = 2 čepice" : ""; }
   function kresliSazbu() {
     var t = sazbaTx(), sm = (S && S.kolo | 0) >= 7;
     var m = $("hudMaly"), c = $("cekaSazba");

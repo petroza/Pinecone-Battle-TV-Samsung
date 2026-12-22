@@ -7,6 +7,6 @@ const PATCH = `(function(){var P=CanvasRenderingContext2D.prototype,o=P.drawImag
 ws.on('open', async () => {
   await send('Page.enable');
   if (mode === 'patch') { const r = await send('Page.addScriptToEvaluateOnNewDocument', { source: PATCH }); console.log('add', JSON.stringify(r).slice(0, 200)); }
-  const r2 = await send('Page.navigate', { url: 'https://siskova-bitva.petrzavorka.workers.dev/tv/?demo=8&m=tvtest8' }); console.log('nav', JSON.stringify(r2).slice(0, 200));
+  const r2 = await send('Page.navigate', { url: process.argv[4] || 'https://siskova-bitva.petrzavorka.workers.dev/tv/?demo=8&m=tvtest8' }); console.log('nav', JSON.stringify(r2).slice(0, 200));
   process.exit(0);
 });

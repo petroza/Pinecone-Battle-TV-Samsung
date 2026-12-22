@@ -532,7 +532,7 @@ export function spust() {
   // ---- fps a automatická kvalita (jen dolů) ----
   const api = { hra, pl, spr, ents, fps: 0, q: pl.q, auto, step, ua, frames: 0, errors: [], ms: 0 };
   window.__hra = api;
-  if (demo || P.get('kontrola') === '1') pripojKontrolu(api, ui);
+  if ((demo && P.get('kontrola') !== '0') || P.get('kontrola') === '1') pripojKontrolu(api, ui);
   let fAcc = 0, fN = 0, loT = 0;
   function kvalita(dt) {
     fAcc += dt; fN++;

@@ -5,7 +5,7 @@ import { fitK } from './jmenovky.js';
 import { postavStrom, spriteSvetel, zavej } from './strom.js';
 import { INK, SNIH, PAPIR, mkCanvas, texTile, multiplyTex, rrect, fbPozadi, fbOblaky, palUroven } from './kresba.js';
 
-export const QUAL = { nizka: { w: 1280, flakes: 30 }, stredni: { w: 1920, flakes: 70 }, vysoka: { w: 3840, flakes: 90 } };
+export const QUAL = { tv: { w: 960, min: 960, flakes: 24 }, nizka: { w: 1280, flakes: 30 }, stredni: { w: 1920, flakes: 70 }, vysoka: { w: 3840, flakes: 90 } };
 const VYSKA_POSTAVY = 9; // výška zvířátka ve světových jednotkách
 const DELKA_SISKY = { n: 3.8, g: 4.4, c: 4.4, h: 4.2, j: 4.4, i: 4.6, s: 4.4, b: 4.9, o: 7.2, z: 4.4, r: 4.4, m: 4.4, q: 3.1, x: 4.6, y: 2.6, a: 2.8, k: 3.6, p: 4.1 };
 const PORADI_SISEK = 'sbozrm';
@@ -38,7 +38,7 @@ export class Plocha {
     this.q = q;
     // skutečná šířka displeje v pixelech (CSS šířka scény × devicePixelRatio); plátno se kreslí v ní, nejvýš do stropu kvality
     const dpr = window.devicePixelRatio || 1, nativ = Math.round((stageW || 1280) * dpr);
-    let w = Math.min(QUAL[q].w || 3840, Math.max(1280, nativ));
+    let w = Math.min(QUAL[q].w || 3840, Math.max(QUAL[q].min || 1280, nativ));
     w = Math.round(w / 16) * 16;
     this.W = w; this.H = Math.round((w * 9) / 16); this.S = w / SVET;
     this.cv.width = this.W; this.cv.height = this.H;
@@ -203,7 +203,7 @@ export class Plocha {
     this.terBuild = (this.terBuild || 0) + 1;
     g.clearRect(0, 0, W, H);
     g.lineJoin = 'round'; g.lineCap = 'round';
-    const step = this.q === 'nizka' ? 2 : 1;
+    const step = (this.q === 'nizka' || this.q === 'tv') ? 2 : 1;
     if (this.rb) {
       const nl = vodniHladina(h, this.rb, this.vodaMin === null ? undefined : this.vodaMin);
       if (this.vodaL === null) { this.vodaL = nl; this.vodaMin = nl; }
@@ -390,7 +390,7 @@ export class Plocha {
   }
   // svatozáře žárovek na stromku: levná vrstva, jemné nezávislé mrkání (každá žárovka vlastní fáze, perioda ~1,8 s)
   svetlaZare(g) {
-    const T = this.tree; if (!T || !T.lights.length || this.q === 'nizka') return;
+    const T = this.tree; if (!T || !T.lights.length || this.q === 'nizka' || this.q === 'tv') return;
     if (!this.svetSpr) this.svetSpr = spriteSvetel(this.S);
     const S = this.S, H = this.H, sp = this.svetSpr, L = T.lights, t = this.t;
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -496,7 +496,7 @@ export class Plocha {
   // vánice – přední vrstva (po světě): hnané sněhové čárky a jemná vinětace
   kresliBourkuPredni(g, W, H, S, f) {
     const k = this.stormK, wv = f && f.wind ? f.wind : 0, sg = wv >= 0 ? 1 : -1, sp = 22 + Math.abs(wv) * 34, dy = 10 + Math.abs(wv) * 4;
-    const n = Math.round(this.stormFl.length * (this.q === 'nizka' ? 0.5 : 1)), L = 0.09, ex = sg * sp * L, ey = dy * L;
+    const n = Math.round(this.stormFl.length * ((this.q === 'nizka' || this.q === 'tv') ? 0.5 : 1)), L = 0.09, ex = sg * sp * L, ey = dy * L;
     g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = Math.max(1.3, 0.14 * S); g.globalAlpha = Math.min(1, k * 1.1);
     g.beginPath();
     for (let i = 0; i < n; i++) { const q = this.stormFl[i], X = q.x * S, Y = H - q.y * S, l = q.v * 1.2; if (this.h && q.y < heightAt(this.h, q.x) + 1) continue; g.moveTo(X, Y); g.lineTo(X - ex * S * l * 3, Y + ey * S * l * 3); }
@@ -562,7 +562,7 @@ export class Plocha {
     const p = vi !== undefined && name === 'darek' ? this.spr.darek(vi) : this.spr.prop(name); if (!p || !p.img) return;
     const im = p.img, iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, S = this.S;
     const dh = (hh / p.vis) * S, dw = dh * iw / ih;
-    g.drawImage(im, Math.round(x * S - dw / 2), Math.round(this.H - y * S - dh + p.base * dh), Math.round(dw), Math.round(dh));
+    g.drawImage(this.mensi(im, dw, dh), Math.round(x * S - dw / 2), Math.round(this.H - y * S - dh + p.base * dh), Math.round(dw), Math.round(dh));
   }
 
   // ---- bloky (stěny) ----
@@ -965,7 +965,7 @@ export class Plocha {
     g.restore();
     if (J.box) {
       const d = this.spr.darek(this.darekIdx(J.vi !== undefined ? J.vi : 7));
-      if (d && d.img) { const iw = d.img.width || d.img.naturalWidth, ih = d.img.height || d.img.naturalHeight, dw = 4.4 * S, dh2 = dw * ih / iw; g.save(); g.translate(J.box.x * S, H - J.box.y * S); g.rotate(Math.sin(J.box.t * 9) * 0.25); g.drawImage(d.img, -dw / 2, -dh2 * (1 - d.base), dw, dh2); g.restore(); }
+      if (d && d.img) { const iw = d.img.width || d.img.naturalWidth, ih = d.img.height || d.img.naturalHeight, dw = 4.4 * S, dh2 = dw * ih / iw; g.save(); g.translate(J.box.x * S, H - J.box.y * S); g.rotate(Math.sin(J.box.t * 9) * 0.25); g.drawImage(this.mensi(d.img, dw, dh2), -dw / 2, -dh2 * (1 - d.base), dw, dh2); g.restore(); }
     }
   }
 
@@ -976,11 +976,13 @@ export class Plocha {
     if (im[key]) return im[key];
     let r = [0, 0, m.fw, m.fh];
     try {
-      const c = document.createElement('canvas'); c.width = m.fw; c.height = m.fh;
-      const x = c.getContext('2d'); x.drawImage(im, col * m.fw, row * m.fh, m.fw, m.fh, 0, 0, m.fw, m.fh);
-      const d = x.getImageData(0, 0, m.fw, m.fh).data; let x0 = m.fw, y0 = m.fh, x1 = 0, y1 = 0;
-      for (let yy = 0; yy < m.fh; yy++) for (let xx = 0; xx < m.fw; xx++) if (d[(yy * m.fw + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-      if (x1 >= x0) r = [x0, y0, x1 + 1, y1 + 1];
+      // malé plátno (≤ 4096 px plochy): zůstane v běžné paměti, getImageData nečeká na grafiku (na TV to brzdilo každou novou pózu)
+      const k = Math.max(1, Math.ceil(Math.sqrt(m.fw * m.fh / 4096))), w = Math.ceil(m.fw / k), h = Math.ceil(m.fh / k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.drawImage(im, col * m.fw, row * m.fh, m.fw, m.fh, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      if (x1 >= x0) r = [Math.max(0, x0 * k), Math.max(0, y0 * k), Math.min(m.fw, (x1 + 1) * k), Math.min(m.fh, (y1 + 1) * k)];
     } catch (err) { /* zakalený canvas = celé políčko */ }
     im[key] = r; return r;
   }
@@ -1035,6 +1037,28 @@ export class Plocha {
         const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.drawImage(img, sx, sy, sw, sh, 0, 0, t.width, t.height);
         x.drawImage(t, 0, 0, bw, bh);
       } else x.drawImage(img, sx, sy, sw, sh, 0, 0, bw, bh);
+      per[k] = cv;
+    }
+    return cv;
+  }
+  // Celý obrázek (strom, rekvizita, dárek) předem zmenšený na velikost na obrazovce – na TV je kreslení
+  // z velkého zdroje se zmenšením v každém snímku hlavní brzda. Malé zdroje se kreslí rovnou.
+  mensi(im, dw, dh) {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    if (!iw || !ih || iw * ih < 90000 || iw < dw * 1.6 || (im.complete === false)) return im;
+    let c = this._mnc; if (!c || c.size > 400) { c = this._mnc = new Map(); }
+    let per = c.get(im); if (!per) { per = {}; c.set(im, per); }
+    const bw = Math.max(2, Math.ceil(dw / 4) * 4), k = bw;
+    let cv = per[k];
+    if (!cv) {
+      const bh = Math.max(2, Math.ceil(bw * ih / iw));
+      cv = document.createElement('canvas'); cv.width = bw; cv.height = bh;
+      const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
+      if (iw > bw * 2.5) {
+        const t = document.createElement('canvas'); t.width = bw * 2; t.height = bh * 2;
+        const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.drawImage(im, 0, 0, t.width, t.height);
+        x.drawImage(t, 0, 0, bw, bh);
+      } else x.drawImage(im, 0, 0, bw, bh);
       per[k] = cv;
     }
     return cv;
@@ -1216,7 +1240,7 @@ export class Plocha {
       if (sl && sl.img) {
         const iw = sl.img.width || sl.img.naturalWidth, ih = sl.img.height || sl.img.naturalHeight, dw = 18 * S, dh = dw * ih / iw;
         g.save(); g.translate(f.sleigh.x * S, H - f.sleigh.y * S); g.rotate(Math.sin(this.t * 6) * 0.04); if (f.sleigh.dir < 0) g.scale(-1, 1);
-        g.drawImage(sl.img, -dw / 2, -dh * (1 - sl.base) , dw, dh); g.restore();
+        g.drawImage(this.mensi(sl.img, dw, dh), -dw / 2, -dh * (1 - sl.base) , dw, dh); g.restore();
       }
     }
     if (f.konec && this.uroven === 10) { // finále: tabulka zakrývá strom, jeho useknuté boky po stranách se vyhladí do mlhy
@@ -1321,7 +1345,7 @@ export class Plocha {
       if (d && d.img) {
         const iw = d.img.width || d.img.naturalWidth, ih = d.img.height || d.img.naturalHeight, dw = 5.3 * S, dh = dw * ih / iw;
         if (!f.gift.pada) { g.beginPath(); g.ellipse(f.gift.x * S, H - f.gift.y * S + 0.1 * S, 2.4 * S, 0.45 * S, 0, 0, 6.2832); g.fillStyle = 'rgba(34,48,90,0.14)'; g.fill(); }
-        g.save(); g.translate(f.gift.x * S, H - (f.gift.y - (f.gift.pada ? 0 : 0.15)) * S); if (f.gift.pada) g.rotate(Math.sin(this.t * 11) * 0.3); g.drawImage(d.img, -dw / 2, -dh * (1 - d.base), dw, dh); g.restore();
+        g.save(); g.translate(f.gift.x * S, H - (f.gift.y - (f.gift.pada ? 0 : 0.15)) * S); if (f.gift.pada) g.rotate(Math.sin(this.t * 11) * 0.3); g.drawImage(this.mensi(d.img, dw, dh), -dw / 2, -dh * (1 - d.base), dw, dh); g.restore();
       }
     }
     // stíny zvířátek pod čepicemi (jinak by stín překryl čepici ležící vedle)
@@ -1331,13 +1355,13 @@ export class Plocha {
     for (const ht of this.hats) {
       const c = this.spr.cepice(ht.barva, ht.hex), im = c.img, iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, dw = c.w * S, dh = dw * ih / iw;
       if (!ht.rest && ht.t < 0.9) { g.strokeStyle = INK; g.lineWidth = Math.max(1, 0.1 * S); g.beginPath(); const m = Math.hypot(ht.vx, ht.vy) || 1; for (let k = -1; k <= 1; k++) { const sx = ht.x * S - ht.vx / m * 1.2 * S + (-ht.vy / m) * k * 0.7 * S, sy = H - ht.y * S + ht.vy / m * 1.2 * S + (-ht.vx / m) * k * 0.7 * S; g.moveTo(sx, sy); g.lineTo(sx - ht.vx / m * 1.6 * S, sy + ht.vy / m * 1.6 * S); } g.stroke(); }
-      g.save(); if (ht.fade) g.globalAlpha = Math.max(0, 1 - ht.fade / 1.2); g.translate(ht.x * S, H - ht.y * S); g.rotate(-ht.rot); g.drawImage(im, -dw / 2, -dh * 0.85, dw, dh); g.restore();
+      g.save(); if (ht.fade) g.globalAlpha = Math.max(0, 1 - ht.fade / 1.2); g.translate(ht.x * S, H - ht.y * S); g.rotate(-ht.rot); g.drawImage(this.mensi(im, dw, dh), -dw / 2, -dh * 0.85, dw, dh); g.restore();
     }
     // ukradená čepice letí obloukem ke střelci
     for (const q of this.kr) {
       const k = q.t / 0.8, c = this.spr.cepice(q.barva, q.hex), im = c.img, iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, dw = c.w * S, dh = dw * ih / iw;
       const x = q.x0 + (q.x1 - q.x0) * k, y = q.y0 + (q.y1 - q.y0) * k + Math.sin(k * Math.PI) * 9;
-      g.save(); g.translate(x * S, H - y * S); g.rotate(-k * 12); g.drawImage(im, -dw / 2, -dh * 0.85, dw, dh); g.restore();
+      g.save(); g.translate(x * S, H - y * S); g.rotate(-k * 12); g.drawImage(this.mensi(im, dw, dh), -dw / 2, -dh * 0.85, dw, dh); g.restore();
     }
     this.ruinyKresli(g);
     // postavy

@@ -55,7 +55,7 @@ function sedCil(h, typ, x) { return typ === 'snehulak' ? rozptylTer(h, x, 2.0).l
 
 export class Hra {
   constructor(opt = {}) {
-    this.opt = Object.assign({ tah: 40, rychle: false, seed: (Math.random() * 1e9) | 0 }, opt);
+    this.opt = Object.assign({ tah: 40, znovu: false, rychle: false, seed: (Math.random() * 1e9) | 0 }, opt);
     this.rnd = mulberry32(this.opt.seed ^ 0x5eed);
     this.rndP = mulberry32(this.opt.seed ^ 0x9a5a71c); // vlastní proud náhody Zlatého prasátka
     this.trofeje = {};
@@ -267,8 +267,15 @@ export class Hra {
     if (this.kolo === BAL.smrtOd) this.emit({ t: 'eskalace', kolo: this.kolo, smrt: true, text: 'Poslední svíčka! Jediný zásah zhasne.' });
     else if (this.kolo === BAL.dvojOd) this.emit({ t: 'eskalace', kolo: this.kolo, text: 'Rozhodující kola! Každý zásah sundá dvě čepice.' });
     this.novyVitr();
-    const ids = zivi.map((s) => s.pid);
-    for (let i = ids.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    // pořadí se zamíchá jen v 1. kole a pak drží (dřív se míchalo každé kolo: kdo byl první a pak poslední, čekal skoro dvě kola)
+    let ids;
+    if (this.kolo === 1 || !this.poradi.length) {
+      ids = zivi.map((s) => s.pid);
+      for (let i = ids.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    } else {
+      ids = this.poradi.filter((p) => this.v[p] && this.v[p].zije);
+      for (const s of zivi) if (ids.indexOf(s.pid) < 0) ids.push(s.pid);
+    }
     this.poradi = ids; this.idx = 0;
     for (const s of zivi) s.sber = true;
     this.emit({ t: 'kolo', kolo: this.kolo, vitr: this.vitr });
@@ -351,7 +358,7 @@ export class Hra {
     if (s.cepice < 3) { s.cepice++; odm = 'čepice zpět'; } else { const t = 'xha'.charAt((this.rndP() * 3) | 0); s.sisky[t] = (s.sisky[t] || 0) + 1; odm = SISKA_JMENO[t]; }
     this.trofeje[pid] = (this.trofeje[pid] || 0) + 1; s.trofeje = this.trofeje[pid];
     let extra = false;
-    if (!this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'darek'; }
+    if (this.opt.znovu && !this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'darek'; }
     this.emit({ t: 'prasatko', pid, x: P.x, y: P.y + 1.2 + P.dy, y0: P.y, odmena: odm, extra, trofeje: s.trofeje, text: 'Zlaté prasátko! ' + s.jmeno + ' získává trofej' });
     this.zmena();
   }
@@ -561,7 +568,7 @@ export class Hra {
           const t = this.dar();
           sh.sisky[t]++;
           let extra = false;
-          if (!this.extraUz) { extra = true; this.extra = e.pid; this.extraUz = true; this.extraDuvod = 'darek'; }
+          if (this.opt.znovu && !this.extraUz) { extra = true; this.extra = e.pid; this.extraUz = true; this.extraDuvod = 'darek'; }
           this.emit({ t: 'dar', pid: e.pid, typ: t, x: g.x, y: g.y, extra });
         }
         this.gift = null;
@@ -577,7 +584,7 @@ export class Hra {
     else if (e.t === 'komin') {
       this.emit(e);
       const sh = this.v[e.pid];
-      if (sh && this.kominKolo !== this.kolo) { this.kominKolo = this.kolo; const t = this.dar(); sh.sisky[t]++; this.emit({ t: 'dar', pid: e.pid, typ: t, x: e.x, y: e.y }); if (!this.extraUz) { this.extra = e.pid; this.extraUz = true; this.extraDuvod = 'darek'; } this.zmena(); }
+      if (sh && this.kominKolo !== this.kolo) { this.kominKolo = this.kolo; const t = this.dar(); sh.sisky[t]++; this.emit({ t: 'dar', pid: e.pid, typ: t, x: e.x, y: e.y }); if (this.opt.znovu && !this.extraUz) { this.extra = e.pid; this.extraUz = true; this.extraDuvod = 'darek'; } this.zmena(); }
     }
     else if (e.t === 'kradez') this.kradez(e);
     else if (e.t === 'kaprhat') {
@@ -611,11 +618,11 @@ export class Hra {
     const nahodna = () => vydej(this.dar());
     let odm = '', typ = null, extra = false, cepice = false;
     switch (c.typ) {
-      case 'darek': case 'banka': typ = nahodna(c.typ === 'darek'); odm = SISKA_JMENO[typ]; if (c.typ === 'darek' && !this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'darek'; odm += ' a střílí znovu'; } break;
+      case 'darek': case 'banka': typ = nahodna(c.typ === 'darek'); odm = SISKA_JMENO[typ]; if (c.typ === 'darek' && this.opt.znovu && !this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'darek'; odm += ' a střílí znovu'; } break;
       case 'snehulak': typ = vydej('o'); odm = SISKA_JMENO.o; break;
       case 'krmelec': vydej('b'); typ = vydej('a'); odm = 'borová šiška + žaludy'; break;
       case 'stromek': if (s.cepice < 3) { s.cepice++; cepice = true; odm = 'čepice zpět'; } else { typ = vydej('r'); odm = SISKA_JMENO.r; } break;
-      case 'zvonek': if (s.cepice <= 1) { typ = vydej('x'); odm = SISKA_JMENO.x; } else if (!this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'zvonek'; odm = 'střílí znovu'; } else { typ = vydej('r'); odm = SISKA_JMENO.r; } break;
+      case 'zvonek': if (s.cepice <= 1) { typ = vydej('x'); odm = SISKA_JMENO.x; } else if (this.opt.znovu && !this.extraUz) { extra = true; this.extra = pid; this.extraUz = true; this.extraDuvod = 'zvonek'; odm = 'střílí znovu'; } else { typ = vydej('r'); odm = SISKA_JMENO.r; } break;
       case 'hvezda': typ = vydej('x'); odm = SISKA_JMENO.x; break;
     }
     this.emit({ t: 'trefa', pid, id: c.id, typ: c.typ, x: c.x, y: c.y + (c.lev || 0) + c.dy, y0: c.y, sisku: typ, extra, cepice, text: s.jmeno + ' – ' + ({ darek: 'dárek', snehulak: 'sněhulák', krmelec: 'krmelec', stromek: 'stromek', zvonek: 'zvonek', banka: 'ozdoba', hvezda: 'hvězda' }[c.typ] || d.ak) + '! ' + odm.charAt(0).toUpperCase() + odm.slice(1) });

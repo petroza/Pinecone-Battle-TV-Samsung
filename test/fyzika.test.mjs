@@ -182,7 +182,7 @@ t('přímý zásah veverky v letu praskne okamžitě', () => {
 });
 
 function novaHra(n, opt) {
-  const g = new Hra(Object.assign({ seed: 1234, rychle: true }, opt));
+  const g = new Hra(Object.assign({ seed: 1234, rychle: true, znovu: true }, opt));
   g.nastavLide(Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, jmeno: 'Hráč' + i, barva: i, on: true })));
   return g;
 }
@@ -978,5 +978,26 @@ t('bloky: kráter pod jednou stranou -> sloupec sklouzne a stojí s >= 5/7 opory
     assert.ok(col.every((b) => Math.abs(b.x - col[0].x) < 1e-9), 'sloupec drží pohromadě');
   }
 });
+
+t('férové pořadí: bez střel navíc čeká každý hráč přesně n-1 cizích tahů (pořadí se nemíchá každé kolo)', () => {
+  for (const n of [3, 4, 5]) for (let k = 0; k < 6; k++) {
+    const g = new Hra({ seed: 300 + k * 7 + n, rychle: true });
+    g.nastavLide(Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, jmeno: 'H' + i, barva: i, on: true })));
+    g.start();
+    const rnd = mulberry32(k + 9), posl = {}; let tah = 0, cas = 0, kdo = null;
+    while (g.faze === 'hra' && cas < 1500) {
+      g.tick(1 / 30); cas += 1 / 30; g.vyber();
+      if (g.pod === 'mir' && g.naTahu && g.naTahu !== kdo) {
+        kdo = g.naTahu; tah++;
+        const zivych = g.alive().length, zmrz = g.poradiHracu.some((id) => g.v[id].zmrzly || g.v[id].zmrzSkip);
+        if (posl[kdo] && posl[kdo].z === zivych && !posl[kdo].zm && !zmrz) assert.ok(tah - posl[kdo].t - 1 <= zivych - 1, n + ' hráčů: ' + kdo + ' čekal ' + (tah - posl[kdo].t - 1));
+        posl[kdo] = { t: tah, z: zivych, zm: zmrz };
+        const pl = planShot(g, kdo, rnd, 3); g.vstup(kdo, { t: 'pal', a: pl.a, p: pl.p, s: pl.s });
+      }
+      if (g.pod !== 'mir') kdo = null;
+    }
+  }
+});
+
 
 console.log(`\n${ok} testů v pořádku` + (process.exitCode ? ' (některé selhaly)' : ''));

@@ -413,7 +413,7 @@ export function spust() {
         case 'darpryc': pl.poof(e.x, e.y + 1, 5, 0.4); break;
         case 'sber': { const en = ent(e.pid); if (en) { plovak(e.pid, '+1 šiška', 'sisku'); zvuk.join(); } break; }
         case 'smajl': { const en = ent(e.pid); if (en) { plovak(e.pid, '', 'smajl' + ((e.e | 0) % 6)); zvuk.smajl(); } break; }
-        case 'preskoceno': { const en = ent(e.pid); hud.toast(e.duvod === 'zmrzly' ? (en ? en.d.jmeno : 'Hráč') + ' stojí v ledu – kolo vynechává' : (en ? en.d.jmeno : 'Hráč') + ' nestihl střelit', 2); break; }
+        case 'preskoceno': { const en = ent(e.pid); const jm = en ? en.d.jmeno : 'Hráč'; hud.toast(e.duvod === 'zmrzly' ? jm + ' stojí v ledu – kolo vynechává' : e.duvod === 'odpojen' ? jm + ': telefon je odpojený – tah přeskočen' : jm + ': čas na tah vypršel', 3); break; }
         case 'odesel': pl.poof(e.x, e.y + 2, 8, 0.7); break;
         case 'konec': hud.clearFloaters(); konecZvuk(e); hud.limit = !!e.limit; hud.konecText = e.text || ''; break;
       }

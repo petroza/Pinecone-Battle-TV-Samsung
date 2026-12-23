@@ -817,6 +817,24 @@ html { background: #58a6f0; }
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && joined) zapniWake(); });
+  // záloha pro prohlížeče bez Wake Lock (starší iPhony aj.): tiché video ve smyčce nedovolí obrazovce zhasnout; spustí se na dotyk
+  var bdeniVideo = null;
+  function bdeniZaloha() {
+    if (wake || (navigator.wakeLock && !/iPhone|iPad|iPod/.test(navigator.userAgent))) return;
+    try {
+      if (!bdeniVideo) {
+        bdeniVideo = document.createElement("video");
+        bdeniVideo.setAttribute("playsinline", ""); bdeniVideo.setAttribute("muted", ""); bdeniVideo.muted = true; bdeniVideo.loop = true;
+        bdeniVideo.src = "lib/bdeni.mp4";
+        bdeniVideo.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none";
+        document.body.appendChild(bdeniVideo);
+      }
+      if (bdeniVideo.paused) { var pr = bdeniVideo.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    } catch (e) {}
+  }
+  // každý dotyk obnoví zámek obrazovky (prohlížeč ho může mezitím uvolnit)
+  document.addEventListener("touchstart", function () { if (!joined) return; if (!wake) zapniWake(); bdeniZaloha(); }, { passive: true });
+  document.addEventListener("mousedown", function () { if (!joined) return; if (!wake) zapniWake(); bdeniZaloha(); });
 
   // ---------- přihlašovací obrazovka ----------
   var inJmeno = $("inJmeno");

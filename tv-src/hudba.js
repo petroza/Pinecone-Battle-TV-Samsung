@@ -11,8 +11,8 @@
 
 // ------------------------------------------------------------------ konstanty
 var MASTER = 0.22;      // vychozi master gain
-var LOOKAHEAD = 0.1;    // s
-var TICK_MS = 30;
+var LOOKAHEAD = 0.5;    // s – s rezervou: na TV trvá snímek občas přes 0,1 s a noty by propadly
+var TICK_MS = 60;
 var MAXV = 10;          // max soucasnych hlasu
 var XFADE = 0.8;        // s, prolinacka
 var DUCK = 0.4;         // hudba pri jingle = 40 % (utlum o 60 %)

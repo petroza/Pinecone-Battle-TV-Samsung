@@ -389,12 +389,12 @@ export class Hra {
         if (this.uroven === 9 && this.kolo > 1) { this.novyVitr(); this.emit({ t: 'vitr', vitr: this.vitr }); }
         const dar = this.jezisek(pid, s);
         if (dar) {
-          this.naTahu = pid; this.pod = 'jezisek'; this.timer = JEZ_DOBA; this.tahCas = this.opt.tah; s.offSince = s.on ? 0 : this.clock; s.mir.p = 0;
+          this.naTahu = pid; this.pod = 'jezisek'; this.timer = JEZ_DOBA; this.tahCas = this.opt.tah; if (s.on) s.offSince = 0; else if (!s.offSince) s.offSince = this.clock; s.mir.p = 0;
           this.emit({ t: 'jezisek', pid, sisku: dar, jmeno: s.jmeno, x: s.x, y: s.y, nazev: SISKA_JMENO[dar], text: 'Ježíšek přinesl dárek – ' + s.jmeno + ': ' + SISKA_JMENO[dar] + '!' });
           this.zmena();
           return;
         }
-        this.naTahu = pid; this.pod = 'mir'; this.tahCas = this.opt.tah; this.timer = 0; s.offSince = s.on ? 0 : this.clock;
+        this.naTahu = pid; this.pod = 'mir'; this.tahCas = this.opt.tah; this.timer = 0; if (s.on) s.offSince = 0; else if (!s.offSince) s.offSince = this.clock;
         s.mir.p = 0;
         this.emit({ t: 'tah', pid });
         this.zmena();
@@ -729,7 +729,8 @@ export class Hra {
         this.tahCas -= dt;
         const s = this.v[this.naTahu];
         if (!s || !s.zije) { this.konecTahu(); break; }
-        if (!s.on && s.offSince && this.clock - s.offSince > 8) { this.emit({ t: 'preskoceno', pid: s.pid, duvod: 'odpojen' }); this.konecTahu(); break; }
+        // odpojený (zamčený telefon): 25 s od výpadku na odemknutí; kdo odešel dávno, je přeskočen hned
+        if (!s.on && s.offSince && this.clock - s.offSince > 25) { this.emit({ t: 'preskoceno', pid: s.pid, duvod: 'odpojen' }); this.konecTahu(); break; }
         if (this.tahCas <= 0) { this.emit({ t: 'preskoceno', pid: s.pid, duvod: 'cas' }); this.konecTahu(); }
         break;
       }

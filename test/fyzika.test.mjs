@@ -240,7 +240,7 @@ t('hra: sběr šišky jen jednou za kolo, zásoby start b,m + 1 jiná', () => {
   assert.equal(po, pred + 1);
 });
 
-t('hra: časový limit tah přeskočí, odpojený hráč po 8 s', () => {
+t('hra: časový limit tah přeskočí, odpojený hráč po 25 s od výpadku', () => {
   const g = novaHra(3);
   g.start();
   for (let i = 0; i < 100 && g.pod !== 'mir'; i++) g.tick(0.1);
@@ -254,8 +254,8 @@ t('hra: časový limit tah přeskočí, odpojený hráč po 8 s', () => {
   const p2 = g2.naTahu;
   g2.nastavLide(g2.lide.map((l) => (l.pid === p2 ? Object.assign({}, l, { on: false }) : l)));
   let t0 = g2.clock;
-  while (g2.naTahu === p2 && g2.clock - t0 < 12) g2.tick(0.1);
-  assert.ok(g2.clock - t0 > 7.9 && g2.clock - t0 < 9.5, 'skip po ' + (g2.clock - t0));
+  while (g2.naTahu === p2 && g2.clock - t0 < 30) g2.tick(0.1);
+  assert.ok(g2.clock - t0 > 24.9 && g2.clock - t0 < 26.5, 'skip po ' + (g2.clock - t0));
 });
 
 t('hra: přímý zásah sundá právě jeden klobouk, vítězství při jednom zbylém', () => {

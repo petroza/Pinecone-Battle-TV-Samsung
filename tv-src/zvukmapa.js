@@ -15,6 +15,6 @@ export const MAPA = {
   tah: ['s:natahu'], kolo: ['f:vitr'], vitr: ['f:vitr'], sanky: ['s:sanky'], jede: ['ticho'], rimsa: ['ticho'], shoz: ['ticho'],
   uhli: ['f:cepice'], kradez: ['f:cepice'], ledOchrana: ['f:led_prask'], ledPlocha: ['ticho'], koulePad: ['ticho'],
   rozmrz: ['f:led_tristi'], zmrazen: ['f:zmrznuti'], rozpad: ['s:klobouk'], blokdmg: ['f:led_prask'], blokrozbit: ['f:led_tristi', 's:prask'],
-  blokzasah: ['ticho'], blokzasyp: ['ticho'], blokpad: ['s:buch'], preskoceno: ['ticho'], odesel: ['ticho']
+  blokzasah: ['ticho'], blokzasyp: ['ticho'], blokpad: ['s:buch'], preskoceno: ['ticho'], boti: ['ticho'], odesel: ['ticho']
 };
 export const BANNER_POP = 's:pop'; // každý banner v hra.js (banner()) tiše cvakne

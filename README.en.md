@@ -4,7 +4,7 @@
 
 A Christmas party game for the whole family: **the TV is the playing field, the phones are slingshots**.
 2–8 players in one room, nothing to install – everyone scans the QR code on the TV and plays in the phone's browser.
-A single player gets three bots.
+A single player gets three computer opponents – they can be switched off in the lobby, then only as many animals play as people joined (at least two).
 
 It is a turn-based artillery game with its own old-Christmas-postcard look: ten forest animals in knitted
 hats and scarves stand on snowy hills and shoot pinecones at each other with slingshots. Lose all your hats
@@ -33,7 +33,7 @@ The game texts are in Czech.
 
 1. Open the game on the TV (the Samsung app, or `/tv/` in any browser). It shows a QR code.
 2. Each player scans it, types a name and picks an animal and a colour.
-3. The player on turn pulls the slingshot down on the phone and lets go. The pinecone flies on the TV; mind the wind (windsock).
+3. Turns follow a fixed order (shuffled once at the start), so nobody waits longer than the others. The player on turn pulls the slingshot down on the phone and lets go. The pinecone flies on the TV; mind the wind (windsock).
 4. A hit knocks off a hat. Explosions bite into the hills; ice blocks and trees fall.
 5. Bonus targets (gifts, bells, a feeder, the golden piglet) give better ammo:
    snowball, magic snowflake, coal, freezing icicle, rolling snowball…

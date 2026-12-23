@@ -4,7 +4,7 @@
 
 Vánoční party hra pro celou rodinu: **televize je herní plocha, mobily jsou praky**.
 2–8 hráčů v jedné místnosti, nic se neinstaluje – každý naskenuje QR kód z televize a hraje v prohlížeči mobilu.
-Kdo hraje sám, dostane tři roboty.
+Kdo hraje sám, dostane tři počítačové soupeře – v úvodním menu je jde vypnout, pak hraje jen tolik zvířátek, kolik se připojí lidí (aspoň dva).
 
 Hra je tahová „dělostřelecká“ hra s vlastním vzhledem staré vánoční pohlednice: deset lesních zvířátek
 v čepicích a šálách stojí na zasněžených kopcích a střílí po sobě šiškami z praku. Kdo přijde o všechny
@@ -31,7 +31,7 @@ v čepicích a šálách stojí na zasněžených kopcích a střílí po sobě 
 
 1. Na televizi se otevře hra (aplikace na Samsungu nebo adresa `/tv/` v prohlížeči). Ukáže QR kód.
 2. Každý hráč naskenuje kód, zadá jméno, vybere zvířátko a barvu.
-3. Kdo je na tahu, natáhne prstem prak na mobilu dolů a pustí. Šiška letí na televizi, fouká vítr (větrný rukáv).
+3. Hraje se v pevném pořadí (zamíchá se jen na začátku hry), takže nikdo nečeká déle než ostatní. Kdo je na tahu, natáhne prstem prak na mobilu dolů a pustí. Šiška letí na televizi, fouká vítr (větrný rukáv).
 4. Zásah sundá čepici. Výbuchy ukusují kopce, ledové bloky a stromy padají.
 5. Bonusové cíle (dárky, rolničky, krmelec, zlaté prasátko) dávají lepší střelivo:
    sněhová koule, kouzelná vločka, uhlík, mrazivý rampouch, valící se koule…

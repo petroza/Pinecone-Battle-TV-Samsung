@@ -974,6 +974,12 @@ export class Plocha {
   bboxPolicka(a, fi, col, row) {
     const im = a.img, m = a.meta, key = '_bb' + fi;
     if (im[key]) return im[key];
+    // předpočítané okraje ze spr.json (test/_bbox_atlasy.py) – bez getImageData, které na TV při nové póze (dopad) cuklo o ~0,25 s
+    const bbJ = this.spr && this.spr.json && this.spr.json.bb;
+    if (bbJ && typeof fi === 'number') {
+      const sm = /\/([a-z]+_[0-7])\.png/.exec(im.src || ''), arr = sm && bbJ[sm[1]];
+      if (arr && arr[fi] && arr[fi][2] <= m.fw && arr[fi][3] <= m.fh) { im[key] = arr[fi]; return arr[fi]; }
+    }
     let r = [0, 0, m.fw, m.fh];
     try {
       // malé plátno (≤ 4096 px plochy): zůstane v běžné paměti, getImageData nečeká na grafiku (na TV to brzdilo každou novou pózu)
@@ -1020,12 +1026,12 @@ export class Plocha {
     const bw = Math.max(1, Math.ceil(dw / 2) * 2), bh = Math.max(1, Math.ceil(dh * bw / dw));
     const k = sx + ',' + sy + ',' + bw;
     let cv = per[k];
-    // první snímek dané velikosti: připravit rovnou celý list (jedno zaškobrtnutí při úvodu místo mnoha během hry)
+    // první snímek dané velikosti: ostatní políčka listu zařadit do fronty, která se dodělává po kouscích
+    // (dřív se list dělal celý najednou – na TV to při startu kola zablokovalo obraz na ~0,7 s)
     if (!cv && arguments.length > 7 && !per['w' + bw]) {
       per['w' + bw] = 1;
-      const m = arguments[7], rows = Math.floor((img.naturalHeight || img.height) / sh);
-      for (let r = 0; r < rows; r++) for (let q = 0; q < m.cols; q++) if (q * sw !== sx || r * sh !== sy) this.snimekPostavy(img, q * sw, r * sh, sw, sh, dw, dh);
-      cv = per[k];
+      const m = arguments[7], rows = Math.floor((img.naturalHeight || img.height) / sh), q0 = this._sncQ || (this._sncQ = []);
+      for (let r = 0; r < rows; r++) for (let q = 0; q < m.cols; q++) if (q * sw !== sx || r * sh !== sy) q0.push([img, q * sw, r * sh, sw, sh, dw, dh]);
     }
     if (!cv) {
       if (++this._sncN > 1500) { this._snc = null; return img; }
@@ -1040,6 +1046,28 @@ export class Plocha {
       per[k] = cv;
     }
     return cv;
+  }
+  // Celý atlas postavy zmenšený na velikost na obrazovce do jednoho listu (Petr 24. 12.: cukání na TV).
+  // Na Tizenu velká pozadí vytlačují atlas z paměti dekódovaných obrázků, takže zmenšování po jednotlivých políčkách
+  // dekódovalo celé PNG pokaždé znovu (~65 ms). List se udělá jedním tahem (jedno dekódování) a kreslí se z něj výřezy.
+  // Velikost se zaokrouhlí; list o ±30 % jiné velikosti se použije znovu (drobné zvětšení při zásahu apod.).
+  snimekList(img, m, dw, dh) {
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    if (!nw || !nh || !m.cols) return null;
+    let c = this._slc; if (!c) c = this._slc = new Map();
+    let per = c.get(img); if (!per) { per = []; c.set(img, per); }
+    for (const L of per) if (dw > L.bw * 0.77 && dw < L.bw * 1.3) return L;
+    if (per.length >= 3) return per[per.length - 1];
+    const cols = m.cols, rows = Math.floor(nh / m.fh);
+    const bw = Math.max(2, Math.ceil(dw / 2) * 2), bh = Math.max(2, Math.ceil(m.fh * bw / m.fw));
+    const cv = document.createElement('canvas'); cv.width = cols * bw; cv.height = rows * bh;
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
+    if (m.fw > bw * 2.5) { // ve dvou krocích kvůli hladkým hranám
+      const t = document.createElement('canvas'); t.width = cols * bw * 2; t.height = rows * bh * 2;
+      const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.drawImage(img, 0, 0, cols * m.fw, rows * m.fh, 0, 0, t.width, t.height);
+      x.drawImage(t, 0, 0, cv.width, cv.height);
+    } else x.drawImage(img, 0, 0, cols * m.fw, rows * m.fh, 0, 0, cv.width, cv.height);
+    const L = { cv, bw, bh }; per.push(L); return L;
   }
   // Celý obrázek (strom, rekvizita, dárek) předem zmenšený na velikost na obrazovce – na TV je kreslení
   // z velkého zdroje se zmenšením v každém snímku hlavní brzda. Malé zdroje se kreslí rovnou.
@@ -1090,7 +1118,9 @@ export class Plocha {
     if (e.fk) g.scale(e.fk, 1);
     if (e.sq) g.scale(1, e.sq);
     const dw = m.fw * sc * ksc, dh = m.fh * sc * ksc;
-    if (a.real && a.img.complete !== false) g.drawImage((ksc === 1 ? this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh, m) : this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh)), -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
+    const L = a.real && a.img.complete !== false ? this.snimekList(a.img, m, m.fw * sc, m.fh * sc) : null;
+    if (L) g.drawImage(L.cv, col * L.bw, row * L.bh, L.bw, L.bh, -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
+    else if (a.real && a.img.complete !== false) g.drawImage((ksc === 1 ? this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh, m) : this.snimekPostavy(a.img, col * m.fw, row * m.fh, m.fw, m.fh, dw, dh)), -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
     else g.drawImage(a.img, col * m.fw, row * m.fh, m.fw, m.fh, -m.kotva[0] * dw, -m.kotva[1] * dh, dw, dh);
     g.restore();
     if (a.real) this.zapisRect(e, a, fi, col, row, sc * ksc, px, py);
@@ -1220,6 +1250,8 @@ export class Plocha {
 
   // ---- jeden snímek ----
   draw(f) {
+    // fronta předzmenšených políček postav: nejvýš ~6 ms za snímek
+    if (this._sncQ && this._sncQ.length) { const t0 = performance.now(); while (this._sncQ.length && performance.now() - t0 < 6) this.snimekPostavy.apply(this, this._sncQ.shift()); }
     const t0 = performance.now();
     const g = this.g, S = this.S, W = this.W, H = this.H;
     if (this.bgDirty || this.sprVer !== this.spr.ver) { this.buildBg(); this.terDirty = true; this.spriteSwap = true; }

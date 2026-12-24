@@ -34,6 +34,7 @@ export function spust() {
   const HEX = barvyHex();
 
   // ---- rozvržení 16:9 ----
+  let predehrato = false;
   let stageW = 1280;
   function layout() {
     const de = document.documentElement, w = Math.max(100, Math.min(window.innerWidth, de.clientWidth || 1e5)), h = Math.max(56, Math.min(window.innerHeight, de.clientHeight || 1e5));
@@ -63,6 +64,17 @@ export function spust() {
   const pl = new Plocha(canvas, spr, q0, stageW);
   const hud = new Hud(ui, sprDir);
   const zvuk = new Zvuk();
+  setTimeout(() => zvuk.predehrej(), 2500);
+  // dárky (oříznutí z atlasu) a okraje políček prasátka čtou pixely – udělat to v čekárně, ne při dopadu
+  const predehrejObrazky = () => {
+    try {
+      const p = spr.prasatko(), d0 = spr.darek(0), hotovo = d0 && d0.img && d0.img.tagName === 'CANVAS' && p && p.real;
+      if (!hotovo && performance.now() < 25000) return false; // obrázky se ještě načítají
+      for (let i = 0; i < 8; i++) spr.darek(i);
+      if (p && p.real) for (let i = 0; i < 3; i++) pl.bboxPolicka(p, 'pr' + i, i, 0);
+    } catch (e) { /* nic */ }
+    return true;
+  }; // efekty dekódovat předem (jinak cuknutí při dopadu)
   // překážky pro umístění stuhy (obdélníky v návrhových px): zvířata, cíle, dárek, sáně, prasátko a okraj terénu
   hud.obstFn = () => {
     const O = [], CVv = { hvezda: 3.8, banka: 2.4, darek: 4.6, snehulak: 10.2, krmelec: 6.6, stromek: 9.6, zvonek: 3.2 }, kk = pl.k || 1;
@@ -453,6 +465,8 @@ export function spust() {
     }
     zvuk.hraj(hra.faze === 'lobby' ? 'lobby' : (hra.uroven || 1));
     if (hra.faze === 'lobby' && hra.uroven !== zvukPriprava) { zvukPriprava = hra.uroven; zvuk.priprav(hra.uroven || 1); }
+    // v čekárně dopředu připrav obrázky, které by jinak poprvé četly pixely až ve hře (dárky, prasátko) – na TV to cuká
+    if (hra.faze === 'lobby' && !predehrato && t > 4) predehrato = predehrejObrazky();
     { const sec = hra.pod === 'mir' && hra.naTahu ? Math.ceil(hra.tahCas) : 0; if (sec !== lastTik) { lastTik = sec; if (sec > 0 && sec <= 5) zvuk.soubor('tik', 0.5, 0.3); } }
     syncEnts(t);
     const nt = hra.naTahu && hra.pod === 'mir' ? ent(hra.naTahu) : null;

@@ -1,5 +1,8 @@
 // Zvuky: soubory z /zvuk/ (chybějící se tiše přeskočí), záložní WebAudio syntezátor a hudba z hudba.js.
 import H from './hudba.js';
+// zvukové efekty v /zvuk/ – predehrej() je dekóduje předem
+const FX = ['dopad_snih', 'vybuch_snih', 'prak_vystrel', 'prak_natah', 'svist', 'bomba_vybuch', 'bomba_tik', 'led_prask', 'led_tristi', 'zmrznuti',
+  'cepice', 'au', 'jasot', 'darek', 'zvonek', 'rolnicka', 'pernicek', 'kapr', 'prskavka', 'vitr', 'tik', 'klik'];
 export class Zvuk {
   // ctxX: jen pro offline náhled (test/zvuky_nahled.mjs) – dodá OfflineAudioContext
   constructor(ctxX) {
@@ -35,10 +38,44 @@ export class Zvuk {
     const now = Date.now(), m = (min === undefined ? 0.06 : min) * 1000;
     if (this.lastF[name] && now - this.lastF[name] < m) return;
     this.lastF[name] = now;
+    // předem dekódovaný buffer (bez cuknutí); jinak záloha přes <audio>, ale ne během dekódování
+    const b = this.fb && this.fb[name];
+    if (b && this.ctx) {
+      try {
+        const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
+        src.buffer = b; g.gain.value = vol || 0.6; src.connect(g); g.connect(this.fxOut || c.destination); src.start();
+      } catch (e) { /* nic */ }
+      return;
+    }
+    if (this.fload && this.fload[name]) return; // právě se dekóduje – raději ticho než sekání
     try { const a = new Audio('/zvuk/' + name + '.mp3'); a.volume = vol || 0.6; a.onerror = () => {}; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* nic */ }
   }
+  // Petr 24. 12.: při dopadu se obraz cukal – <audio> se na Tizenu při každém přehrání načítá a dekóduje
+  // v hlavním vlákně. Efekty proto jednou předem (po jednom, s pauzou) dekódujeme do WebAudio bufferů.
+  predehrej() {
+    if (this.fb || !this.ctx || typeof XMLHttpRequest === 'undefined') return;
+    this.fb = {}; this.fload = {};
+    // efekty jdou mimo kompresor (stejná hlasitost jako dřív u <audio>); ztlumení řeší fxOut
+    this.fxOut = this.ctx.createGain(); this.fxOut.gain.value = this.mute ? 0 : 1; this.fxOut.connect(this.ctx.destination);
+    const fronta = FX.slice(), c = this.ctx;
+    const dalsi = () => {
+      const n = fronta.shift(); if (!n) return;
+      this.fload[n] = 1;
+      const hotovo = () => { delete this.fload[n]; setTimeout(dalsi, 120); };
+      const x = new XMLHttpRequest(); x.open('GET', '/zvuk/' + n + '.mp3'); x.responseType = 'arraybuffer';
+      x.onload = () => {
+        if (x.status !== 200) return hotovo();
+        try {
+          const p = c.decodeAudioData(x.response, (buf) => { this.fb[n] = buf; hotovo(); }, hotovo);
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) { hotovo(); }
+      };
+      x.onerror = hotovo; x.send();
+    };
+    dalsi();
+  }
   odemkni() { try { H.init(); } catch (e) { /* nic */ } if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) { /* nic */ } } }
-  toggle() { this.mute = !this.mute; if (this.master) this.master.gain.value = this.mute ? 0 : 0.5; try { H.ticho(this.mute); } catch (e) { /* nic */ } return this.mute; }
+  toggle() { this.mute = !this.mute; if (this.master) this.master.gain.value = this.mute ? 0 : 0.5; if (this.fxOut) this.fxOut.gain.value = this.mute ? 0 : 1; try { H.ticho(this.mute); } catch (e) { /* nic */ } return this.mute; }
 
   // stejný syntetický zvuk nejdřív za `min` s; vrací true, když smí zahrát
   lim(name, min) { const n = Date.now(); if (this.lastF['~' + name] && n - this.lastF['~' + name] < min * 1000) return false; this.lastF['~' + name] = n; return !this.mute; }

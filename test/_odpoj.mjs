@@ -7,8 +7,9 @@ import path from "node:path";
 import fs from "node:fs";
 const exe = path.join(os.homedir(), "AppData/Local/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-win64/chrome-headless-shell.exe");
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "odpoj-"));
-const tv = spawn(exe, ["--user-data-dir=" + prof, "--window-size=1280,720", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--remote-debugging-port=9377", "http://127.0.0.1:8791/tv/?uvod=0&m=" + process.argv[2]], { stdio: "ignore" });
-process.on("exit", () => { try { tv.kill(); } catch (e) {} });
+const WSB = process.env.WSB || "ws://127.0.0.1:8791";
+const tv = process.env.NOTV ? null : spawn(exe, ["--user-data-dir=" + prof, "--window-size=1280,720", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--remote-debugging-port=9377", "http://127.0.0.1:8791/tv/?uvod=0&m=" + process.argv[2]], { stdio: "ignore" });
+process.on("exit", () => { try { tv && tv.kill(); } catch (e) {} });
 const room = process.argv[2], t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + "s", ...a);
 await new Promise((r) => setTimeout(r, 4000));
 const hraci = [["Ema", "ema00001", 0], ["Tom", "tom00001", 1], ["Babi", "babi0001", 2]];
@@ -17,7 +18,7 @@ function hrac(jm, pid, barva) {
   const o = { ws: null };
   function pripoj() {
     if (pid === "ema00001" && emaPryc) return;
-    const ws = new WebSocket(`ws://127.0.0.1:8791/ws?role=hrac&m=${room}`); o.ws = ws;
+    const ws = new WebSocket(`${WSB}/ws?role=hrac&m=${room}`); o.ws = ws;
     ws.on("open", () => ws.send(JSON.stringify({ t: "ahoj", pid, jmeno: jm, barva })));
     ws.on("message", (d) => {
       const m = JSON.parse(d);
@@ -41,4 +42,4 @@ function hrac(jm, pid, barva) {
   pripoj(); return o;
 }
 hraci.forEach((h) => hrac(...h));
-setTimeout(() => { log("časový limit"); process.exit(0); }, 240000);
+setTimeout(() => { log("časový limit"); process.exit(0); }, +(process.env.LIMIT || 240000));

@@ -21,11 +21,13 @@ export class Zvuk {
       }
     } catch (e) { this.ctx = null; }
   }
-  // hudba: lobby nebo číslo úrovně (hudba.js ji syntetizuje, žádné mp3)
+  // hudba: lobby nebo číslo úrovně (hudba.js přehrává předem vykreslené /hudba/*.wav, syntéza je záloha)
   hraj(kdo) {
     if (this.hmusic === kdo) return; this.hmusic = kdo;
     try { if (kdo === 'lobby') H.hraj('lobby'); else H.proUroven(kdo); } catch (e) { /* nic */ }
   }
+  // v lobby dekóduj dopředu skladbu vybrané úrovně (TV ji dekóduje několik sekund)
+  priprav(n) { try { H.priprav(n); } catch (e) { /* nic */ } }
   jingle(id) { try { if (!this.mute) H.jingle(id); } catch (e) { /* nic */ } }
   // zvukový soubor; stejný zvuk se nespustí dřív než za `min` s (ochrana před spamem u sérií výbuchů)
   soubor(name, vol, min) {

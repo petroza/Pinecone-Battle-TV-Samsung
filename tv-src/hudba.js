@@ -2,7 +2,8 @@
  * hudba.js - hudba a jingly pro vanocni hru, cele v kodu (WebAudio, zadne soubory).
  *
  * ES modul pro esbuild (target chrome63): zadne ?. ?? , zadna pole tridy, zadny AudioWorklet,
- * zadne cancelAndHoldAtTime. Polyfonie <= 10 hlasu, planovani s 100 ms predstihem.
+ * zadne cancelAndHoldAtTime. Polyfonie <= 10 hlasu. Na TV se hraji predem vykreslene soubory
+ * public/hudba/*.ogg (viz sekce „predrenderovane soubory“), synteza je zaloha.
  *
  * Melodie: vsechno vlastni, puvodni herni skladby (zadne citovane koledy). Zimni nalada jen
  * barvou nastroju (rolnicky, zvonkohra, celesta, pizzicato). Kazda skladba ma vlastni 4taktovy "hook".
@@ -710,6 +711,7 @@ function init() {
     }
   } catch (e2) { /* nic */ }
   tryResume();
+  souboryUvod();
   return true;
 }
 
@@ -922,6 +924,7 @@ function hraj(id) {
   if (cur === id) return true;
   cur = id;
   if (!init() || !ctx) return false;
+  if (SOUB && !fChyba) { hrajSoubor(id); return true; }
   try {
     var c = getTrack(id), now = ctx.currentTime, had = false, i;
     for (i = 0; i < players.length; i++) {
@@ -944,12 +947,19 @@ function stop(ms) {
   try {
     var sec = (ms == null ? 800 : ms) / 1000;
     for (var i = 0; i < players.length; i++) if (!players[i].fading) fadeOut(players[i], Math.max(0.02, sec));
+    fadeSoubor(Math.max(0.02, sec));
   } catch (e) { /* nic */ }
 }
 
 function jingle(id) {
+  if (!getJingle(id) || !init() || !ctx) return false;
+  if (SOUB && !fChyba) { jingleSoubor(id); return true; }
+  return jingleSynth(id);
+}
+
+function jingleSynth(id) {
   var c = getJingle(id);
-  if (!c || !init() || !ctx) return false;
+  if (!c || !ctx) return false;
   try {
     tryResume();
     var t0 = ctx.currentTime + 0.05, rel = t0 + c.len + 0.5;
@@ -972,6 +982,7 @@ function applyMaster() {
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
     g.linearRampToValueAtTime(muted ? 0 : MASTER * level, now + 0.05);
+    if (fMaster) { fMaster.gain.cancelScheduledValues(now); fMaster.gain.setValueAtTime(fMaster.gain.value, now); fMaster.gain.linearRampToValueAtTime(muted ? 0 : level, now + 0.05); }
   } catch (e) { /* nic */ }
 }
 
@@ -995,8 +1006,16 @@ function jeTicho() { return muted; }
 function proUroven(n) {
   n = Math.floor(+n);
   var id = n >= 10 ? LEVEL_TRACK[10] : LEVEL_TRACK[Math.max(0, n)] || 'lobby';
+  fDalsi = LEVEL_TRACK[Math.min(10, Math.max(1, n + 1))];
   hraj(id);
   return id;
+}
+
+// dekóduj skladbu úrovně n dopředu (lobby: vybraná úroveň), ať po startu hned hraje
+function priprav(n) {
+  n = Math.floor(+n);
+  fDalsi = LEVEL_TRACK[Math.min(10, Math.max(1, n))];
+  if (SOUB && !fChyba && ctx && fsrcId && !fbuf[fDalsi]) nactiSoubor(fDalsi, noop);
 }
 
 function stav() {
@@ -1008,7 +1027,9 @@ function stav() {
     hlasy: live.length,
     prehravace: players.length,
     cas: ctx ? ctx.currentTime : 0,
-    skryto: !!(getDoc() && getDoc().hidden)
+    skryto: !!(getDoc() && getDoc().hidden),
+    soubor: SOUB && !fChyba ? (fsrcId || (cur && fload[cur] ? 'nacitam ' + cur : null)) : 'synteza',
+    sr: ctx ? ctx.sampleRate : 0
   };
 }
 
@@ -1112,6 +1133,117 @@ function vykresli(id, seconds, sampleRate) {
   return out;
 }
 
+// ------------------------------------------------------------------ predrenderovane soubory
+// Slabá TV (Tizen) nestíhá syntézu desítek hlasů v reálném čase: hudba zněla pomalu a trhaně.
+// Skladby a jingly jsou proto vykreslené předem (test/_vyrob_hudbu.mjs, stejný zvukový kód přes
+// OfflineAudioContext) do public/hudba/*.wav (TV dekóduje 91 s OGG 48 s, WAV 6 s) a tady se jen přehrávají;
+// skladbu další úrovně dekóduje dopředu (priprav), aby úroveň nezačínala potichu. Syntéza zůstává jako záloha
+// (soubor se nenačte) a pro ?hudba=synth.
+var SOUB = true, SOUB_DIR = '/hudba/', SOUB_EXT = '.wav', fChyba = false, fUvod = false, fDalsi = null;
+var fbuf = {}, fload = {}, fsrc = null, fsrcId = null, fMaster = null, fDuck = null, fDuckEnd = 0;
+
+function souboryUvod() {
+  if (fUvod || !ctx) return;
+  fUvod = true; W.__hudbaStav = stav;
+  try { if (/[?&]hudba=synth/.test((W.location && W.location.search) || '')) SOUB = false; } catch (e) { /* nic */ }
+  if (!SOUB) return;
+  fGraf();
+  for (var k in JINGLES) if (Object.prototype.hasOwnProperty.call(JINGLES, k)) nactiSoubor('j-' + k, noop);
+}
+
+function fGraf() {
+  if (fMaster || !ctx) return;
+  fMaster = ctx.createGain(); fMaster.gain.value = muted ? 0 : level; fMaster.connect(ctx.destination);
+  fDuck = ctx.createGain(); fDuck.connect(fMaster);
+}
+
+function nactiSoubor(id, hotovo) {
+  if (fbuf[id]) { hotovo(fbuf[id]); return; }
+  if (fload[id]) { fload[id].push(hotovo); return; }
+  fload[id] = [hotovo];
+  function konec(b) {
+    var l = fload[id]; if (!l) return;
+    fload[id] = null;
+    if (b) {
+      fbuf[id] = b;
+      // v paměti nech jen jingly, právě hranou a novou skladbu (dekódovaná skladba má desítky MB)
+      for (var k in fbuf) if (k !== id && k !== fsrcId && k !== cur && k !== fDalsi && k.charAt(1) !== '-' && Object.prototype.hasOwnProperty.call(fbuf, k)) delete fbuf[k];
+    }
+    for (var i = 0; i < l.length; i++) { try { l[i](b); } catch (e) { /* nic */ } }
+  }
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', SOUB_DIR + id + SOUB_EXT, true);
+    x.responseType = 'arraybuffer';
+    x.onload = function () {
+      if (x.status !== 200 || !x.response) { konec(null); return; }
+      try {
+        var pr = ctx.decodeAudioData(x.response, function (b) { konec(b); }, function () { konec(null); });
+        if (pr && pr.catch) pr.catch(function () { konec(null); });
+      } catch (e) { konec(null); }
+    };
+    x.onerror = function () { konec(null); };
+    x.send();
+  } catch (e) { konec(null); }
+}
+
+function fadeSoubor(sec) {
+  if (!fsrc || !ctx) return;
+  var now = ctx.currentTime, f = fsrc;
+  fsrc = null; fsrcId = null;
+  try {
+    f.g.gain.cancelScheduledValues(now); f.g.gain.setValueAtTime(f.g.gain.value, now); f.g.gain.linearRampToValueAtTime(0, now + sec);
+    f.s.stop(now + sec + 0.1);
+  } catch (e) { /* nic */ }
+}
+
+function hrajSoubor(id) {
+  fGraf();
+  nactiSoubor(id, function (b) {
+    if (cur !== id) return;
+    if (!b) { fChyba = true; cur = null; hraj(id); return; } // záloha: živá syntéza
+    try {
+      var now = ctx.currentTime, had = !!fsrc;
+      fadeSoubor(XFADE);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + (had ? XFADE : 0.3));
+      g.connect(fDuck);
+      var s = ctx.createBufferSource();
+      s.buffer = b; s.loop = true; s.connect(g); s.start(now + 0.05);
+      fsrc = { s: s, g: g }; fsrcId = id;
+      tryResume();
+      if (fDalsi && fDalsi !== id) setTimeout(function () { if (fDalsi && !fbuf[fDalsi]) nactiSoubor(fDalsi, noop); }, 4000);
+    } catch (e) { /* nic */ }
+  });
+}
+
+function jingleSoubor(id) {
+  fGraf();
+  var chci = ctx.currentTime;
+  nactiSoubor('j-' + id, function (b) {
+    if (!b) { jingleSynth(id); return; }
+    if (ctx.currentTime - chci > 1.5) return; // načítal se moc dlouho, už by nesedělo k události
+    try {
+      tryResume();
+      var t0 = ctx.currentTime + 0.03, rel = t0 + b.duration, g = fDuck.gain;
+      g.cancelScheduledValues(t0); g.setValueAtTime(g.value, t0); g.linearRampToValueAtTime(DUCK, t0 + 0.08);
+      if (rel > fDuckEnd) fDuckEnd = rel;
+      g.setValueAtTime(DUCK, fDuckEnd); g.linearRampToValueAtTime(1, fDuckEnd + 0.7);
+      var s = ctx.createBufferSource(); s.buffer = b; s.connect(fMaster); s.start(t0);
+    } catch (e) { /* nic */ }
+  });
+}
+
+// pro vykreslení souborů (test/_vyrob_hudbu.mjs): vše naplánovat najednou do OfflineAudioContext
+function rezimVykresleni() { SOUB = false; fUvod = true; }
+function naplanujVse(id, loops, t0) {
+  var c = getAny(id), tr = Object.prototype.hasOwnProperty.call(TRACKS, id);
+  if (!c || !ctx) return 0;
+  for (var L = 0; L < loops; L++) for (var i = 0; i < c.ev.length; i++) sched(c.ev[i], t0 + L * c.len + c.ev[i].t, tr ? musicBus : jingleBus);
+  return c.len;
+}
+function resetCtx() { stopTimer(); ctx = null; failed = false; noiseBuf = null; live = []; players = []; cur = null; duckEnd = 0; }
+
 // ------------------------------------------------------------------ export
 var hudba = {
   init: init,
@@ -1122,6 +1254,7 @@ var hudba = {
   ticho: ticho,
   jeTicho: jeTicho,
   proUroven: proUroven,
+  priprav: priprav,
   stav: stav,
   skladby: Object.keys(TRACKS),
   jingly: Object.keys(JINGLES),
@@ -1131,8 +1264,12 @@ var hudba = {
   _data: { TUNES: TUNES, SPEC: SPEC, TRACKS: TRACKS, JINGLES: JINGLES, SCALES: SCALES, KEYPC: KEYPC, LEVEL_TRACK: LEVEL_TRACK },
   _parseSeq: parseSeq,
   _tick: tick,
+  _rezimVykresleni: rezimVykresleni,
+  _naplanujVse: naplanujVse,
+  _ctx: function () { return ctx; },
+  _reset: resetCtx,
   _maxHlasu: MAXV
 };
 
-export { init, hraj, stop, jingle, hlasitost, ticho, jeTicho, proUroven, stav };
+export { init, hraj, stop, jingle, hlasitost, ticho, jeTicho, proUroven, priprav, stav };
 export default hudba;

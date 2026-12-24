@@ -83,7 +83,7 @@ export function spust() {
   hud.rychle = rychle; hud.uvodOff = P.get('uvod') === '0';
   const hra = new Hra({ rychle, jezisek: P.get('jezisek') === '1', prasatko: P.get('prasatko') === '1', seed: 4242, uroven: parseInt(P.get('uroven') || '0', 10) || undefined, boti: (() => { try { return localStorage.getItem('sisky_boti') !== '0'; } catch (e) { return true; } })() });
   pl.setTerrain(hra.h, hra.h0); pl.setProstredi(hra.uroven, hra.u, hra.pevny);
-  let terVer = hra.terVer, terLast = 0;
+  let terVer = hra.terVer, terLast = 0, zvukPriprava = -1;
 
   const ents = new Map();
   let net = null, tvOnline = true;
@@ -452,6 +452,7 @@ export function spust() {
       if (t - terLast > 1 / 15 || hra.faze !== 'hra') { terLast = t; pl.terDirty = true; } else terVer = -1;
     }
     zvuk.hraj(hra.faze === 'lobby' ? 'lobby' : (hra.uroven || 1));
+    if (hra.faze === 'lobby' && hra.uroven !== zvukPriprava) { zvukPriprava = hra.uroven; zvuk.priprav(hra.uroven || 1); }
     { const sec = hra.pod === 'mir' && hra.naTahu ? Math.ceil(hra.tahCas) : 0; if (sec !== lastTik) { lastTik = sec; if (sec > 0 && sec <= 5) zvuk.soubor('tik', 0.5, 0.3); } }
     syncEnts(t);
     const nt = hra.naTahu && hra.pod === 'mir' ? ent(hra.naTahu) : null;
